@@ -4,10 +4,10 @@ Research date: 27 December 2026. Data: Delta Exchange India public API, Binance 
 
 ## 1. What the research says
 
-1. **Only one setup is worth building first:** a gold break of structure on 4h, in the direction of the 1d trend. It averaged +0.18R per trade after costs over six years. That is promising, not proven.
+1. **Only one setup is worth building first:** a gold break of structure on 4h, in the direction of the 1d trend. At a strict 1:2 it averaged +0.12R per trade after costs over six years, and +0.68R on Delta since April 2026. That is promising, not proven.
 2. **Silver has no tradable setup yet.** Nothing tested was reliably profitable. Launch silver with charts and levels, and switch signals on only if a rule passes the gates in section 6.
 3. **30m should not produce standalone signals.** All five setups lost money on 30m over six years.
-4. **Excluding weekends and holidays helps.** Signals inside those windows did far worse in every market tested.
+4. **Excluding weekends and holidays helps on 30m and 1h.** On 4h gold it made little difference over six years.
 5. **Excluding news did not improve results.** Keep it as protection against slippage, not as an accuracy booster.
 
 "R" is the amount risked on a trade: a trade risking $100 that makes $18 is +0.18R.
@@ -46,7 +46,7 @@ Research date: 27 December 2026. Data: Delta Exchange India public API, Binance 
 
 - The weekend gap has the same direction in all four markets. Much of it is cost: ranges shrink, but fees and spread do not.
 - News bars are violent. The 14:00 ET bar on Fed days had a median range of about 115 bps on XAUTUSD, against a normal 20 bps. Real slippage there will be worse than the backtest assumes.
-- The news test covers Fed decisions, the jobs report (approximated as the first Friday) and, from 2025, GDP and PCE. **CPI is not included**, because its historical dates could not be downloaded.
+- The news test covers Fed decisions, the jobs report (approximated as the first Friday) and, from 2025, GDP and PCE. **CPI is not included**, because its historical dates could not be downloaded. The later 1:2 test in section 4 blocks the usual CPI days instead.
 
 **Rules for version 1**
 
@@ -55,13 +55,13 @@ Research date: 27 December 2026. Data: Delta Exchange India public API, Binance 
 | Weekend | Fri 15:00 to Sun 19:00 | Sat 00:30 to Mon 04:30 (one hour later in US winter) |
 | Daily break | 17:00 to 18:00 | 02:30 to 03:30 (one hour later in US winter) |
 | Holidays | COMEX closures and early closes | Indian holidays do not matter; COMEX and London drive the price |
-| News | 2 h before to 1 h after Fed, CPI, jobs, PCE, GDP | Same |
+| News | Drop a signal if a Fed, CPI, jobs, PCE or GDP release falls between 1 h before its candle and one full candle (at least 2 h) after it | Same |
 
-Blocked signals are still recorded, marked "suppressed". That shows whether each filter earns its place.
+A signal is also dropped if its own candle overlaps a closed market. Blocked signals are still recorded, marked "suppressed". That shows whether each filter earns its place.
 
 ## 4. Price-action results
 
-Rules were fixed before testing: entry at the next bar's open, stop checked before target, target 2R, exit after 40 bars. Costs were 1.5 bps per side for gold and 5 bps for silver, plus funding on longs.
+First-round test of all five setups. Rules were fixed before testing: entry at the next bar's open, stop checked before target, target 2R, exit after 40 bars. Costs were 1.5 bps per side for gold and 5 bps for silver, plus funding on longs.
 
 | Setup | Result |
 |---|---|
@@ -71,23 +71,37 @@ Rules were fixed before testing: entry at the next bar's open, stop checked befo
 | Liquidity sweep reversal | Lost in all 16 market and timeframe combinations |
 | Rejection candle at a level | Mostly negative, small samples |
 
-**Lead candidate: gold break of structure with the 1d trend**
+**Lead candidate: gold break of structure with the higher-timeframe trend, strict 1:2**
 
-| Test | Trades | Win rate | Average | t-stat |
-|---|---|---|---|---|
-| 4h, 2020–26 | 206 | 46% | +0.18R | 2.0 |
-| 4h, before Aug 2024 | 131 | 44% | +0.11R | 1.0 |
-| 4h, after Aug 2024 | 75 | 49% | +0.32R | 2.1 |
-| 1h, 2020–26 (1d and 4h agree) | 439 | 42% | +0.04R | 0.7 |
-| Silver futures 4h, 2024–26 | 67 | 37% | -0.03R | -0.2 |
+Every trade ends at its stop (-1R) or its target (+2R), before costs. Delta trades were replayed on Delta's own 1-minute prices with its actual funding. Weekends, holidays and news are excluded.
+
+| Market | Timeframe | Trades | Wins | Win rate | Average | Total | Worst dip |
+|---|---|---|---|---|---|---|---|
+| Delta XAUTUSD, Apr–Dec 2026 | 4h | 16 | 9 | 56% | +0.68R | +10.8R | 2.3R |
+| | 1h | 37 | 16 | 43% | +0.28R | +10.3R | 5.1R |
+| | 30m | 75 | 24 | 32% | -0.09R | -6.9R | 12.2R |
+| | 1d | 5 | 2 | 40% | +0.25R | +1.2R | 2.0R |
+| Delta SLVONUSD, Feb–Dec 2026 | 4h | 21 | 5 | 24% | -0.32R | -6.7R | 11.5R |
+| | 1h | 52 | 19 | 37% | +0.04R | +2.0R | 11.7R |
+| | 30m | 78 | 28 | 36% | -0.02R | -1.2R | 12.1R |
+| | 1d | 2 | 1 | 50% | +0.57R | +1.1R | 1.1R |
+| PAXG gold, 2020–26 | 4h | 151 | 58 | 38% | +0.12R | +18.5R | 16.4R |
+| | 1h | 346 | 128 | 37% | +0.06R | +20.4R | 17.3R |
+| | 30m | 633 | 220 | 35% | -0.03R | -17.9R | 46.8R |
+| | 1d | 36 | 17 | 47% | +0.37R | +13.5R | 4.0R |
 
 Why this is not proof:
 
-- Well over 100 combinations were tried. A best t-stat near 2 can come from luck alone.
-- Gold rose strongly in this period, and on PAXG 4h the profit came from longs while shorts were about flat.
-- 1h gold loses its edge if costs reach 3 bps per side.
-- Expect losing runs: the worst was 11 in a row, with a 9R drawdown.
-- Adding the news block lowered the 4h average from +0.18R to +0.14R.
+- Well over 100 combinations were tried, so good-looking results can come from luck.
+- On 4h, the plausible range for the six-year average is -0.11R to +0.35R, which includes zero.
+- The six-year 4h test lost money in 2020 and 2021 and had 12 losses in a row.
+- Gold fell through most of the Delta period: 14 of the 16 XAUTUSD 4h trades were sells.
+- 1h gold falls to about break-even over six years if costs double.
+- Exclusions stop new entries only. Open trades still run through weekends and news.
+
+An earlier version of this table showed +0.18R on 4h. That test closed trades after 40 bars and did not exclude CPI. The strict version above replaces it.
+
+Full trade list: `research/results/delta_trades_1to2.csv`. To reproduce, run `fetch_delta.py` and `fetch_paxg_history.py`, then `backtest.py`, all in `research/`.
 
 Published research points the same way. Park and Irwin found technical rules generally unprofitable in US futures after correcting for data snooping. An intraday study found profitable rules for gold but not for silver.
 
@@ -106,7 +120,7 @@ Published research points the same way. Park and Irwin found technical rules gen
 2. The trend is up after a close above the last swing high, and down after a close below the last swing low.
 3. Signal: a 4h close beyond the last swing, in the direction of the 1d trend.
 4. Stop at the opposite swing. Skip the trade if the stop is more than 4 times the average bar range.
-5. Target 2R. Exit after 40 bars if neither level is hit.
+5. Target is always 2R (1:2). A trade ends only at its stop or its target.
 6. Skip if round-trip cost exceeds 10% of the amount risked. This rule is new and still needs testing.
 
 Expect about 3 gold signals a month on 4h. More signals would mean weaker ones.
@@ -139,6 +153,7 @@ At 3 signals a month, gate 5 takes about 10 months for 4h gold. It checks that e
 
 - Candles: `GET https://api.india.delta.exchange/v2/history/candles`, no key needed, up to 2,000 per call. The limit is 20,000 units per 5 minutes; we need a tiny fraction.
 - Live chart prices: `wss://public-socket.india.delta.exchange`. The documented candle message has no "closed" flag, so signals use the REST candle fetched after each bar ends.
+- Never request candles past the current time. Delta fills the future with invented flat candles.
 - No trading keys in version 1. The app sends signals and never places orders.
 
 **Calendars**
@@ -147,7 +162,7 @@ At 3 signals a month, gate 5 takes about 10 months for 4h gold. It checks that e
 |---|---|---|
 | Fed meetings | federalreserve.gov | Works; 2027 dates published |
 | GDP, PCE | BEA calendar file | Works; dates to Dec 2027 |
-| CPI, jobs report | FRED API with a free key | Needs a key; BLS blocks automated downloads |
+| CPI, jobs report | [White House OMB schedule](https://www.whitehouse.gov/wp-content/uploads/2026/10/FY2027-PFEI.pdf), checked against the FRED API | Works; 2027 dates published. Past dates are missing, so tests block 08:30 New York on the 10th to 15th of each month |
 | COMEX holidays | CME calendar, entered by hand | CME blocks automated downloads; hours are finalised about 2 weeks ahead |
 
 If a calendar is missing or stale, the engine holds signals and shows why.
