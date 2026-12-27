@@ -1,0 +1,403 @@
+stage,market,tf,variant,trades,win_pct,avg_R,total_R
+choose,AUDUSD,1h,E1 enter on pullback to level,115,24.3,-0.414,-47.6
+choose,AUDUSD,1h,E2 stop to entry at +1R,145,26.2,-0.06,-8.8
+choose,AUDUSD,1h,F1 cost under 10% of risk,95,32.6,-0.092,-8.8
+choose,AUDUSD,1h,F2 strong close (outer 30%),120,33.3,-0.115,-13.8
+choose,AUDUSD,1h,F3 impulse candle,93,36.6,0.004,0.4
+choose,AUDUSD,1h,F4 stop under 2.5 ranges,76,32.9,-0.14,-10.6
+choose,AUDUSD,1h,F5 stop over 1 range,133,30.8,-0.17,-22.6
+choose,AUDUSD,1h,F6 not chasing (within 1 range),119,29.4,-0.219,-26.0
+choose,AUDUSD,1h,F7 first two breaks of a move,92,27.2,-0.277,-25.5
+choose,AUDUSD,1h,F8 London and New York hours,97,33.0,-0.094,-9.1
+choose,AUDUSD,1h,F9 tight range before break,132,31.1,-0.165,-21.8
+choose,AUDUSD,1h,G1 60-day trend agrees,95,29.5,-0.208,-19.8
+choose,AUDUSD,1h,G2 breaks previous day's high/low,77,28.6,-0.236,-18.2
+choose,AUDUSD,1h,G3 breaks 5-day high/low,58,29.3,-0.216,-12.6
+choose,AUDUSD,1h,G4 breaks 20-day high/low,42,31.0,-0.161,-6.8
+choose,AUDUSD,1h,G5 volatility rising,71,26.8,-0.315,-22.4
+choose,AUDUSD,1h,G6 first break of a move only,79,29.1,-0.22,-17.4
+choose,AUDUSD,1h,G7 weekly trend agrees,89,28.1,-0.255,-22.7
+choose,AUDUSD,1h,S1 stop under last 3 candles,194,32.5,-0.147,-28.6
+choose,AUDUSD,1h,baseline,134,30.6,-0.18,-24.1
+choose,AUDUSD,4h,E1 enter on pullback to level,42,16.7,-0.552,-23.2
+choose,AUDUSD,4h,E2 stop to entry at +1R,52,15.4,-0.33,-17.2
+choose,AUDUSD,4h,F1 cost under 10% of risk,47,19.1,-0.468,-22.0
+choose,AUDUSD,4h,F2 strong close (outer 30%),38,21.1,-0.412,-15.6
+choose,AUDUSD,4h,F3 impulse candle,35,20.0,-0.443,-15.5
+choose,AUDUSD,4h,F4 stop under 2.5 ranges,26,19.2,-0.476,-12.4
+choose,AUDUSD,4h,F5 stop over 1 range,47,19.1,-0.468,-22.0
+choose,AUDUSD,4h,F6 not chasing (within 1 range),40,20.0,-0.445,-17.8
+choose,AUDUSD,4h,F7 first two breaks of a move,34,20.6,-0.428,-14.6
+choose,AUDUSD,4h,F8 London and New York hours,36,22.2,-0.378,-13.6
+choose,AUDUSD,4h,F9 tight range before break,47,19.1,-0.468,-22.0
+choose,AUDUSD,4h,G1 60-day trend agrees,31,16.1,-0.558,-17.3
+choose,AUDUSD,4h,G2 breaks previous day's high/low,47,19.1,-0.469,-22.0
+choose,AUDUSD,4h,G3 breaks 5-day high/low,24,16.7,-0.536,-12.9
+choose,AUDUSD,4h,G4 breaks 20-day high/low,20,20.0,-0.438,-8.8
+choose,AUDUSD,4h,G5 volatility rising,26,19.2,-0.459,-11.9
+choose,AUDUSD,4h,G6 first break of a move only,29,24.1,-0.32,-9.3
+choose,AUDUSD,4h,G7 weekly trend agrees,30,20.0,-0.442,-13.3
+choose,AUDUSD,4h,S1 stop under last 3 candles,65,29.2,-0.184,-11.9
+choose,AUDUSD,4h,baseline,47,19.1,-0.468,-22.0
+choose,CL,1h,E1 enter on pullback to level,107,34.6,-0.01,-1.1
+choose,CL,1h,E2 stop to entry at +1R,124,24.2,-0.097,-12.0
+choose,CL,1h,F1 cost under 10% of risk,114,36.0,0.039,4.5
+choose,CL,1h,F2 strong close (outer 30%),93,36.6,0.055,5.1
+choose,CL,1h,F3 impulse candle,81,32.1,-0.078,-6.3
+choose,CL,1h,F4 stop under 2.5 ranges,71,31.0,-0.123,-8.7
+choose,CL,1h,F5 stop over 1 range,114,36.0,0.039,4.4
+choose,CL,1h,F6 not chasing (within 1 range),106,37.7,0.089,9.5
+choose,CL,1h,F7 first two breaks of a move,85,40.0,0.158,13.4
+choose,CL,1h,F8 London and New York hours,101,34.7,-0.002,-0.2
+choose,CL,1h,F9 tight range before break,114,34.2,-0.015,-1.7
+choose,CL,1h,G1 60-day trend agrees,74,33.8,-0.021,-1.5
+choose,CL,1h,G2 breaks previous day's high/low,62,30.6,-0.117,-7.3
+choose,CL,1h,G3 breaks 5-day high/low,34,32.4,-0.069,-2.4
+choose,CL,1h,G4 breaks 20-day high/low,25,36.0,0.038,0.9
+choose,CL,1h,G5 volatility rising,59,32.2,-0.065,-3.8
+choose,CL,1h,G6 first break of a move only,67,37.3,0.08,5.4
+choose,CL,1h,G7 weekly trend agrees,52,36.5,0.061,3.2
+choose,CL,1h,S1 stop under last 3 candles,166,33.7,-0.04,-6.7
+choose,CL,1h,baseline,116,35.3,0.019,2.2
+choose,CL,4h,E1 enter on pullback to level,43,30.2,-0.119,-5.1
+choose,CL,4h,E2 stop to entry at +1R,52,25.0,0.059,3.1
+choose,CL,4h,F1 cost under 10% of risk,47,31.9,-0.06,-2.8
+choose,CL,4h,F2 strong close (outer 30%),47,29.8,-0.125,-5.9
+choose,CL,4h,F3 impulse candle,36,33.3,-0.015,-0.5
+choose,CL,4h,F4 stop under 2.5 ranges,23,26.1,-0.24,-5.5
+choose,CL,4h,F5 stop over 1 range,47,31.9,-0.06,-2.8
+choose,CL,4h,F6 not chasing (within 1 range),42,35.7,0.055,2.3
+choose,CL,4h,F7 first two breaks of a move,35,34.3,0.012,0.4
+choose,CL,4h,F8 London and New York hours,45,31.1,-0.084,-3.8
+choose,CL,4h,F9 tight range before break,46,30.4,-0.105,-4.8
+choose,CL,4h,G1 60-day trend agrees,33,36.4,0.072,2.4
+choose,CL,4h,G2 breaks previous day's high/low,46,30.4,-0.104,-4.8
+choose,CL,4h,G3 breaks 5-day high/low,22,27.3,-0.197,-4.3
+choose,CL,4h,G4 breaks 20-day high/low,14,21.4,-0.372,-5.2
+choose,CL,4h,G5 volatility rising,23,39.1,0.155,3.6
+choose,CL,4h,G6 first break of a move only,26,46.2,0.367,9.5
+choose,CL,4h,G7 weekly trend agrees,27,25.9,-0.241,-6.5
+choose,CL,4h,S1 stop under last 3 candles,62,40.3,0.186,11.5
+choose,CL,4h,baseline,47,31.9,-0.06,-2.8
+choose,EURUSD,1h,E1 enter on pullback to level,144,31.2,-0.192,-27.6
+choose,EURUSD,1h,E2 stop to entry at +1R,177,28.2,-0.036,-6.4
+choose,EURUSD,1h,F1 cost under 10% of risk,112,31.2,-0.153,-17.1
+choose,EURUSD,1h,F2 strong close (outer 30%),137,34.3,-0.078,-10.6
+choose,EURUSD,1h,F3 impulse candle,104,37.5,0.02,2.1
+choose,EURUSD,1h,F4 stop under 2.5 ranges,98,37.8,-0.004,-0.4
+choose,EURUSD,1h,F5 stop over 1 range,159,34.6,-0.069,-11.0
+choose,EURUSD,1h,F6 not chasing (within 1 range),150,34.0,-0.09,-13.5
+choose,EURUSD,1h,F7 first two breaks of a move,113,38.1,0.022,2.4
+choose,EURUSD,1h,F8 London and New York hours,121,35.5,-0.043,-5.2
+choose,EURUSD,1h,F9 tight range before break,159,33.3,-0.112,-17.9
+choose,EURUSD,1h,G1 60-day trend agrees,110,30.9,-0.183,-20.1
+choose,EURUSD,1h,G2 breaks previous day's high/low,82,35.4,-0.041,-3.3
+choose,EURUSD,1h,G3 breaks 5-day high/low,52,36.5,0.005,0.3
+choose,EURUSD,1h,G4 breaks 20-day high/low,38,42.1,0.175,6.7
+choose,EURUSD,1h,G5 volatility rising,86,32.6,-0.12,-10.4
+choose,EURUSD,1h,G6 first break of a move only,88,35.2,-0.061,-5.4
+choose,EURUSD,1h,G7 weekly trend agrees,80,36.2,-0.01,-0.8
+choose,EURUSD,1h,S1 stop under last 3 candles,223,33.2,-0.136,-30.2
+choose,EURUSD,1h,baseline,163,33.7,-0.099,-16.1
+choose,EURUSD,4h,E1 enter on pullback to level,58,36.2,0.041,2.4
+choose,EURUSD,4h,E2 stop to entry at +1R,61,29.5,0.013,0.8
+choose,EURUSD,4h,F1 cost under 10% of risk,54,33.3,-0.044,-2.4
+choose,EURUSD,4h,F2 strong close (outer 30%),44,34.1,-0.024,-1.1
+choose,EURUSD,4h,F3 impulse candle,39,38.5,0.108,4.2
+choose,EURUSD,4h,F4 stop under 2.5 ranges,24,37.5,0.075,1.8
+choose,EURUSD,4h,F5 stop over 1 range,55,34.5,-0.009,-0.5
+choose,EURUSD,4h,F6 not chasing (within 1 range),48,35.4,0.024,1.2
+choose,EURUSD,4h,F7 first two breaks of a move,39,30.8,-0.111,-4.3
+choose,EURUSD,4h,F8 London and New York hours,46,34.8,-0.005,-0.2
+choose,EURUSD,4h,F9 tight range before break,54,35.2,0.01,0.6
+choose,EURUSD,4h,G1 60-day trend agrees,41,29.3,-0.169,-6.9
+choose,EURUSD,4h,G2 breaks previous day's high/low,53,34.0,-0.027,-1.4
+choose,EURUSD,4h,G3 breaks 5-day high/low,28,32.1,-0.087,-2.4
+choose,EURUSD,4h,G4 breaks 20-day high/low,19,26.3,-0.27,-5.1
+choose,EURUSD,4h,G5 volatility rising,31,35.5,0.016,0.5
+choose,EURUSD,4h,G6 first break of a move only,33,33.3,-0.034,-1.1
+choose,EURUSD,4h,G7 weekly trend agrees,33,36.4,0.044,1.5
+choose,EURUSD,4h,S1 stop under last 3 candles,78,33.3,-0.069,-5.4
+choose,EURUSD,4h,baseline,55,34.5,-0.009,-0.5
+choose,GBPUSD,1h,E1 enter on pullback to level,130,27.7,-0.294,-38.3
+choose,GBPUSD,1h,E2 stop to entry at +1R,150,28.0,-0.091,-13.6
+choose,GBPUSD,1h,F1 cost under 10% of risk,102,32.4,-0.112,-11.4
+choose,GBPUSD,1h,F2 strong close (outer 30%),115,29.6,-0.217,-24.9
+choose,GBPUSD,1h,F3 impulse candle,96,37.5,0.023,2.2
+choose,GBPUSD,1h,F4 stop under 2.5 ranges,86,29.1,-0.266,-22.8
+choose,GBPUSD,1h,F5 stop over 1 range,140,32.1,-0.135,-18.9
+choose,GBPUSD,1h,F6 not chasing (within 1 range),137,30.7,-0.187,-25.7
+choose,GBPUSD,1h,F7 first two breaks of a move,107,29.0,-0.242,-25.9
+choose,GBPUSD,1h,F8 London and New York hours,102,33.3,-0.098,-10.0
+choose,GBPUSD,1h,F9 tight range before break,140,30.7,-0.186,-26.1
+choose,GBPUSD,1h,G1 60-day trend agrees,85,29.4,-0.222,-18.8
+choose,GBPUSD,1h,G2 breaks previous day's high/low,67,38.8,0.073,4.9
+choose,GBPUSD,1h,G3 breaks 5-day high/low,49,34.7,-0.041,-2.0
+choose,GBPUSD,1h,G4 breaks 20-day high/low,34,44.1,0.243,8.3
+choose,GBPUSD,1h,G5 volatility rising,64,37.5,0.018,1.1
+choose,GBPUSD,1h,G6 first break of a move only,85,28.2,-0.267,-22.7
+choose,GBPUSD,1h,G7 weekly trend agrees,61,24.6,-0.375,-22.9
+choose,GBPUSD,1h,S1 stop under last 3 candles,191,33.5,-0.115,-22.0
+choose,GBPUSD,1h,baseline,145,31.0,-0.174,-25.3
+choose,GBPUSD,4h,E1 enter on pullback to level,47,34.0,-0.025,-1.2
+choose,GBPUSD,4h,E2 stop to entry at +1R,58,25.9,-0.005,-0.3
+choose,GBPUSD,4h,F1 cost under 10% of risk,54,33.3,-0.038,-2.1
+choose,GBPUSD,4h,F2 strong close (outer 30%),44,36.4,0.054,2.4
+choose,GBPUSD,4h,F3 impulse candle,35,22.9,-0.354,-12.4
+choose,GBPUSD,4h,F4 stop under 2.5 ranges,24,33.3,-0.056,-1.3
+choose,GBPUSD,4h,F5 stop over 1 range,54,33.3,-0.039,-2.1
+choose,GBPUSD,4h,F6 not chasing (within 1 range),49,34.7,-0.0,-0.0
+choose,GBPUSD,4h,F7 first two breaks of a move,42,31.0,-0.11,-4.6
+choose,GBPUSD,4h,F8 London and New York hours,45,33.3,-0.039,-1.8
+choose,GBPUSD,4h,F9 tight range before break,53,32.1,-0.077,-4.1
+choose,GBPUSD,4h,G1 60-day trend agrees,35,25.7,-0.27,-9.4
+choose,GBPUSD,4h,G2 breaks previous day's high/low,51,33.3,-0.038,-1.9
+choose,GBPUSD,4h,G3 breaks 5-day high/low,25,36.0,0.048,1.2
+choose,GBPUSD,4h,G4 breaks 20-day high/low,20,30.0,-0.133,-2.7
+choose,GBPUSD,4h,G5 volatility rising,28,28.6,-0.176,-4.9
+choose,GBPUSD,4h,G6 first break of a move only,36,27.8,-0.206,-7.4
+choose,GBPUSD,4h,G7 weekly trend agrees,28,28.6,-0.182,-5.1
+choose,GBPUSD,4h,S1 stop under last 3 candles,67,37.3,0.064,4.3
+choose,GBPUSD,4h,baseline,54,33.3,-0.039,-2.1
+choose,HG,1h,E1 enter on pullback to level,114,29.8,-0.152,-17.3
+choose,HG,1h,E2 stop to entry at +1R,133,21.8,-0.129,-17.2
+choose,HG,1h,F1 cost under 10% of risk,120,31.7,-0.087,-10.5
+choose,HG,1h,F2 strong close (outer 30%),105,30.5,-0.123,-12.9
+choose,HG,1h,F3 impulse candle,83,33.7,-0.026,-2.2
+choose,HG,1h,F4 stop under 2.5 ranges,83,33.7,-0.036,-3.0
+choose,HG,1h,F5 stop over 1 range,119,31.1,-0.104,-12.4
+choose,HG,1h,F6 not chasing (within 1 range),116,32.8,-0.056,-6.5
+choose,HG,1h,F7 first two breaks of a move,98,32.7,-0.06,-5.9
+choose,HG,1h,F8 London and New York hours,84,29.8,-0.145,-12.2
+choose,HG,1h,F9 tight range before break,118,32.2,-0.07,-8.3
+choose,HG,1h,G1 60-day trend agrees,78,32.1,-0.073,-5.7
+choose,HG,1h,G2 breaks previous day's high/low,58,37.9,0.108,6.2
+choose,HG,1h,G3 breaks 5-day high/low,41,29.3,-0.155,-6.3
+choose,HG,1h,G4 breaks 20-day high/low,20,35.0,0.019,0.4
+choose,HG,1h,G5 volatility rising,68,36.8,0.068,4.6
+choose,HG,1h,G6 first break of a move only,76,34.2,-0.015,-1.2
+choose,HG,1h,G7 weekly trend agrees,69,36.2,0.05,3.5
+choose,HG,1h,S1 stop under last 3 candles,168,29.8,-0.152,-25.6
+choose,HG,1h,baseline,120,31.7,-0.087,-10.5
+choose,HG,4h,E1 enter on pullback to level,51,35.3,0.028,1.4
+choose,HG,4h,E2 stop to entry at +1R,53,26.4,-0.018,-1.0
+choose,HG,4h,F1 cost under 10% of risk,44,38.6,0.141,6.2
+choose,HG,4h,F2 strong close (outer 30%),38,36.8,0.089,3.4
+choose,HG,4h,F3 impulse candle,30,36.7,0.082,2.5
+choose,HG,4h,F4 stop under 2.5 ranges,28,42.9,0.262,7.3
+choose,HG,4h,F5 stop over 1 range,44,38.6,0.141,6.2
+choose,HG,4h,F6 not chasing (within 1 range),43,39.5,0.168,7.2
+choose,HG,4h,F7 first two breaks of a move,31,45.2,0.336,10.4
+choose,HG,4h,F8 London and New York hours,40,35.0,0.032,1.3
+choose,HG,4h,F9 tight range before break,44,38.6,0.141,6.2
+choose,HG,4h,G1 60-day trend agrees,29,27.6,-0.19,-5.5
+choose,HG,4h,G2 breaks previous day's high/low,41,36.6,0.079,3.2
+choose,HG,4h,G3 breaks 5-day high/low,24,37.5,0.11,2.6
+choose,HG,4h,G4 breaks 20-day high/low,11,45.5,0.351,3.9
+choose,HG,4h,G5 volatility rising,23,43.5,0.29,6.7
+choose,HG,4h,G6 first break of a move only,27,44.4,0.313,8.4
+choose,HG,4h,G7 weekly trend agrees,24,41.7,0.234,5.6
+choose,HG,4h,S1 stop under last 3 candles,73,35.6,0.039,2.8
+choose,HG,4h,baseline,44,38.6,0.141,6.2
+choose,JPY,1h,E1 enter on pullback to level,117,35.0,-0.024,-2.9
+choose,JPY,1h,E2 stop to entry at +1R,138,25.4,-0.068,-9.4
+choose,JPY,1h,F1 cost under 10% of risk,112,32.1,-0.091,-10.2
+choose,JPY,1h,F2 strong close (outer 30%),109,32.1,-0.103,-11.3
+choose,JPY,1h,F3 impulse candle,89,32.6,-0.085,-7.5
+choose,JPY,1h,F4 stop under 2.5 ranges,78,33.3,-0.091,-7.1
+choose,JPY,1h,F5 stop over 1 range,130,35.4,-0.006,-0.8
+choose,JPY,1h,F6 not chasing (within 1 range),122,33.6,-0.06,-7.4
+choose,JPY,1h,F7 first two breaks of a move,91,37.4,0.048,4.4
+choose,JPY,1h,F8 London and New York hours,89,33.7,-0.054,-4.8
+choose,JPY,1h,F9 tight range before break,129,34.9,-0.02,-2.6
+choose,JPY,1h,G1 60-day trend agrees,97,33.0,-0.079,-7.6
+choose,JPY,1h,G2 breaks previous day's high/low,72,34.7,-0.026,-1.9
+choose,JPY,1h,G3 breaks 5-day high/low,53,28.3,-0.22,-11.7
+choose,JPY,1h,G4 breaks 20-day high/low,38,34.2,-0.044,-1.7
+choose,JPY,1h,G5 volatility rising,74,29.7,-0.171,-12.7
+choose,JPY,1h,G6 first break of a move only,71,33.8,-0.059,-4.2
+choose,JPY,1h,G7 weekly trend agrees,52,30.8,-0.157,-8.2
+choose,JPY,1h,S1 stop under last 3 candles,195,31.3,-0.161,-31.4
+choose,JPY,1h,baseline,130,35.4,-0.006,-0.8
+choose,JPY,4h,E1 enter on pullback to level,43,34.9,0.011,0.5
+choose,JPY,4h,E2 stop to entry at +1R,50,28.0,0.108,5.4
+choose,JPY,4h,F1 cost under 10% of risk,46,39.1,0.143,6.6
+choose,JPY,4h,F2 strong close (outer 30%),39,38.5,0.122,4.8
+choose,JPY,4h,F3 impulse candle,29,41.4,0.209,6.1
+choose,JPY,4h,F4 stop under 2.5 ranges,30,30.0,-0.146,-4.4
+choose,JPY,4h,F5 stop over 1 range,47,40.4,0.18,8.5
+choose,JPY,4h,F6 not chasing (within 1 range),46,39.1,0.14,6.5
+choose,JPY,4h,F7 first two breaks of a move,35,40.0,0.17,5.9
+choose,JPY,4h,F8 London and New York hours,36,38.9,0.133,4.8
+choose,JPY,4h,F9 tight range before break,46,39.1,0.141,6.5
+choose,JPY,4h,G1 60-day trend agrees,37,35.1,0.02,0.7
+choose,JPY,4h,G2 breaks previous day's high/low,42,40.5,0.181,7.6
+choose,JPY,4h,G3 breaks 5-day high/low,23,39.1,0.136,3.1
+choose,JPY,4h,G4 breaks 20-day high/low,16,43.8,0.283,4.5
+choose,JPY,4h,G5 volatility rising,23,39.1,0.146,3.4
+choose,JPY,4h,G6 first break of a move only,30,40.0,0.171,5.1
+choose,JPY,4h,G7 weekly trend agrees,22,31.8,-0.083,-1.8
+choose,JPY,4h,S1 stop under last 3 candles,77,32.5,-0.083,-6.4
+choose,JPY,4h,baseline,47,40.4,0.18,8.5
+choose,PAXG,1h,E1 enter on pullback to level,182,37.9,0.073,13.2
+choose,PAXG,1h,E2 stop to entry at +1R,216,26.4,0.055,11.9
+choose,PAXG,1h,F1 cost under 10% of risk,194,35.1,-0.0,-0.0
+choose,PAXG,1h,F10 gold and silver 1d agree,132,34.1,-0.03,-4.0
+choose,PAXG,1h,F2 strong close (outer 30%),166,31.3,-0.113,-18.7
+choose,PAXG,1h,F3 impulse candle,121,36.4,0.036,4.4
+choose,PAXG,1h,F4 stop under 2.5 ranges,157,38.2,0.086,13.5
+choose,PAXG,1h,F5 stop over 1 range,197,35.0,-0.002,-0.5
+choose,PAXG,1h,F6 not chasing (within 1 range),184,35.9,0.02,3.8
+choose,PAXG,1h,F7 first two breaks of a move,140,36.4,0.034,4.7
+choose,PAXG,1h,F8 London and New York hours,161,36.0,0.027,4.4
+choose,PAXG,1h,F9 tight range before break,197,35.5,0.013,2.5
+choose,PAXG,1h,G1 60-day trend agrees,128,39.8,0.141,18.0
+choose,PAXG,1h,G2 breaks previous day's high/low,107,30.8,-0.124,-13.2
+choose,PAXG,1h,G3 breaks 5-day high/low,64,31.2,-0.103,-6.6
+choose,PAXG,1h,G4 breaks 20-day high/low,36,27.8,-0.199,-7.2
+choose,PAXG,1h,G5 volatility rising,123,32.5,-0.072,-8.9
+choose,PAXG,1h,G6 first break of a move only,97,36.1,0.024,2.4
+choose,PAXG,1h,G7 weekly trend agrees,108,39.8,0.138,14.9
+choose,PAXG,1h,S1 stop under last 3 candles,264,33.0,-0.078,-20.6
+choose,PAXG,1h,baseline,198,35.4,0.007,1.4
+choose,PAXG,4h,E1 enter on pullback to level,94,38.3,0.101,9.5
+choose,PAXG,4h,E2 stop to entry at +1R,105,27.6,0.11,11.5
+choose,PAXG,4h,F1 cost under 10% of risk,97,34.0,-0.007,-0.7
+choose,PAXG,4h,F10 gold and silver 1d agree,76,32.9,-0.042,-3.2
+choose,PAXG,4h,F2 strong close (outer 30%),77,37.7,0.104,8.0
+choose,PAXG,4h,F3 impulse candle,63,31.7,-0.069,-4.3
+choose,PAXG,4h,F4 stop under 2.5 ranges,82,29.3,-0.16,-13.1
+choose,PAXG,4h,F5 stop over 1 range,96,34.4,0.004,0.4
+choose,PAXG,4h,F6 not chasing (within 1 range),91,34.1,-0.008,-0.8
+choose,PAXG,4h,F7 first two breaks of a move,84,38.1,0.116,9.7
+choose,PAXG,4h,F8 London and New York hours,76,35.5,0.049,3.7
+choose,PAXG,4h,F9 tight range before break,97,34.0,-0.007,-0.7
+choose,PAXG,4h,G1 60-day trend agrees,75,34.7,0.008,0.6
+choose,PAXG,4h,G2 breaks previous day's high/low,65,32.3,-0.047,-3.0
+choose,PAXG,4h,G3 breaks 5-day high/low,34,29.4,-0.127,-4.3
+choose,PAXG,4h,G4 breaks 20-day high/low,24,29.2,-0.128,-3.1
+choose,PAXG,4h,G5 volatility rising,38,36.8,0.104,3.9
+choose,PAXG,4h,G6 first break of a move only,63,33.3,-0.025,-1.6
+choose,PAXG,4h,G7 weekly trend agrees,60,40.0,0.174,10.4
+choose,PAXG,4h,S1 stop under last 3 candles,124,32.3,-0.067,-8.3
+choose,PAXG,4h,baseline,97,34.0,-0.007,-0.7
+choose,PL,1h,E1 enter on pullback to level,109,30.3,-0.139,-15.1
+choose,PL,1h,E2 stop to entry at +1R,129,27.1,-0.07,-9.1
+choose,PL,1h,F1 cost under 10% of risk,116,33.6,-0.032,-3.7
+choose,PL,1h,F2 strong close (outer 30%),101,33.7,-0.035,-3.5
+choose,PL,1h,F3 impulse candle,82,35.4,0.017,1.4
+choose,PL,1h,F4 stop under 2.5 ranges,76,35.5,0.013,1.0
+choose,PL,1h,F5 stop over 1 range,117,34.2,-0.015,-1.8
+choose,PL,1h,F6 not chasing (within 1 range),116,31.9,-0.084,-9.7
+choose,PL,1h,F7 first two breaks of a move,83,33.7,-0.035,-2.9
+choose,PL,1h,F8 London and New York hours,86,36.0,0.038,3.3
+choose,PL,1h,F9 tight range before break,119,34.5,-0.01,-1.2
+choose,PL,1h,G1 60-day trend agrees,70,38.6,0.119,8.3
+choose,PL,1h,G2 breaks previous day's high/low,72,33.3,-0.041,-3.0
+choose,PL,1h,G3 breaks 5-day high/low,48,37.5,0.081,3.9
+choose,PL,1h,G4 breaks 20-day high/low,32,37.5,0.077,2.4
+choose,PL,1h,G5 volatility rising,72,40.3,0.168,12.1
+choose,PL,1h,G6 first break of a move only,64,39.1,0.128,8.2
+choose,PL,1h,G7 weekly trend agrees,65,38.5,0.115,7.5
+choose,PL,1h,S1 stop under last 3 candles,180,32.2,-0.085,-15.3
+choose,PL,1h,baseline,118,34.7,-0.001,-0.1
+choose,PL,4h,E1 enter on pullback to level,59,25.4,-0.26,-15.3
+choose,PL,4h,E2 stop to entry at +1R,59,20.3,-0.239,-14.1
+choose,PL,4h,F1 cost under 10% of risk,53,24.5,-0.282,-15.0
+choose,PL,4h,F2 strong close (outer 30%),46,26.1,-0.235,-10.8
+choose,PL,4h,F3 impulse candle,39,25.6,-0.248,-9.7
+choose,PL,4h,F4 stop under 2.5 ranges,25,28.0,-0.183,-4.6
+choose,PL,4h,F5 stop over 1 range,53,24.5,-0.282,-15.0
+choose,PL,4h,F6 not chasing (within 1 range),50,26.0,-0.238,-11.9
+choose,PL,4h,F7 first two breaks of a move,42,26.2,-0.233,-9.8
+choose,PL,4h,F8 London and New York hours,48,25.0,-0.269,-12.9
+choose,PL,4h,F9 tight range before break,52,25.0,-0.268,-14.0
+choose,PL,4h,G1 60-day trend agrees,33,24.2,-0.289,-9.5
+choose,PL,4h,G2 breaks previous day's high/low,52,21.2,-0.384,-20.0
+choose,PL,4h,G3 breaks 5-day high/low,26,15.4,-0.556,-14.5
+choose,PL,4h,G4 breaks 20-day high/low,15,6.7,-0.816,-12.2
+choose,PL,4h,G5 volatility rising,27,22.2,-0.352,-9.5
+choose,PL,4h,G6 first break of a move only,35,28.6,-0.163,-5.7
+choose,PL,4h,G7 weekly trend agrees,32,31.2,-0.079,-2.5
+choose,PL,4h,S1 stop under last 3 candles,75,25.3,-0.269,-20.2
+choose,PL,4h,baseline,53,24.5,-0.282,-15.0
+judge filters,COMEX gold 2024-26,1h,A,58,44.8,0.299,17.3
+judge filters,COMEX gold 2024-26,1h,B,42,47.6,0.38,16.0
+judge filters,COMEX gold 2024-26,1h,baseline,98,46.9,0.366,35.8
+judge filters,COMEX gold 2024-26,4h,A,22,54.5,0.619,13.6
+judge filters,COMEX gold 2024-26,4h,B,15,53.3,0.573,8.6
+judge filters,COMEX gold 2024-26,4h,baseline,43,51.2,0.509,21.9
+judge filters,COMEX silver 2024-26,1h,A,61,21.3,-0.441,-26.9
+judge filters,COMEX silver 2024-26,1h,B,43,20.9,-0.449,-19.3
+judge filters,COMEX silver 2024-26,1h,baseline,125,36.0,0.001,0.2
+judge filters,COMEX silver 2024-26,4h,A,28,28.6,-0.178,-5.0
+judge filters,COMEX silver 2024-26,4h,B,18,33.3,-0.039,-0.7
+judge filters,COMEX silver 2024-26,4h,baseline,49,36.7,0.054,2.6
+judge filters,Delta PAXGUSD,1h,A,23,43.5,0.28,6.4
+judge filters,Delta PAXGUSD,1h,B,16,31.2,-0.082,-1.3
+judge filters,Delta PAXGUSD,1h,baseline,49,42.9,0.258,12.7
+judge filters,Delta PAXGUSD,4h,A,6,50.0,0.479,2.9
+judge filters,Delta PAXGUSD,4h,B,4,25.0,-0.271,-1.1
+judge filters,Delta PAXGUSD,4h,baseline,17,58.8,0.737,12.5
+judge filters,Delta SLVONUSD,1h,A,16,18.8,-0.483,-7.7
+judge filters,Delta SLVONUSD,1h,B,12,16.7,-0.537,-6.4
+judge filters,Delta SLVONUSD,1h,baseline,52,36.5,0.039,2.0
+judge filters,Delta SLVONUSD,4h,A,15,6.7,-0.845,-12.7
+judge filters,Delta SLVONUSD,4h,B,7,14.3,-0.616,-4.3
+judge filters,Delta SLVONUSD,4h,baseline,21,23.8,-0.321,-6.7
+judge filters,Delta XAUTUSD,1h,A,21,42.9,0.266,5.6
+judge filters,Delta XAUTUSD,1h,B,15,33.3,-0.011,-0.2
+judge filters,Delta XAUTUSD,1h,baseline,37,43.2,0.278,10.3
+judge filters,Delta XAUTUSD,4h,A,7,57.1,0.711,5.0
+judge filters,Delta XAUTUSD,4h,B,5,40.0,0.204,1.0
+judge filters,Delta XAUTUSD,4h,baseline,16,56.2,0.678,10.8
+judge filters,PAXG gold 2024-26,1h,A,76,30.3,-0.139,-10.6
+judge filters,PAXG gold 2024-26,1h,B,60,31.7,-0.105,-6.3
+judge filters,PAXG gold 2024-26,1h,baseline,148,39.2,0.128,19.0
+judge filters,PAXG gold 2024-26,4h,A,22,36.4,0.059,1.3
+judge filters,PAXG gold 2024-26,4h,B,16,50.0,0.442,7.1
+judge filters,PAXG gold 2024-26,4h,baseline,54,46.3,0.357,19.3
+judge filters,dev gold (used to choose),1h,A,106,39.6,0.131,13.9
+judge filters,dev gold (used to choose),1h,B,62,43.5,0.248,15.4
+judge filters,dev gold (used to choose),1h,baseline,198,35.4,0.007,1.4
+judge filters,dev gold (used to choose),4h,A,62,40.3,0.192,11.9
+judge filters,dev gold (used to choose),4h,B,38,44.7,0.336,12.8
+judge filters,dev gold (used to choose),4h,baseline,97,34.0,-0.007,-0.7
+open-market candles,COMEX gold 2024-26,1h,C,97,47.4,0.38,36.9
+open-market candles,COMEX gold 2024-26,1h,baseline,98,46.9,0.366,35.8
+open-market candles,COMEX gold 2024-26,4h,C,42,52.4,0.545,22.9
+open-market candles,COMEX gold 2024-26,4h,baseline,43,51.2,0.509,21.9
+open-market candles,COMEX silver 2024-26,1h,C,121,37.2,0.037,4.5
+open-market candles,COMEX silver 2024-26,1h,baseline,125,36.0,0.001,0.2
+open-market candles,COMEX silver 2024-26,4h,C,48,37.5,0.075,3.6
+open-market candles,COMEX silver 2024-26,4h,baseline,49,36.7,0.054,2.6
+open-market candles,Delta PAXGUSD,1h,C,35,42.9,0.266,9.3
+open-market candles,Delta PAXGUSD,1h,baseline,49,42.9,0.258,12.7
+open-market candles,Delta PAXGUSD,30m,C,83,37.3,0.078,6.5
+open-market candles,Delta PAXGUSD,30m,baseline,90,35.6,0.021,1.9
+open-market candles,Delta PAXGUSD,4h,C,12,50.0,0.502,6.0
+open-market candles,Delta PAXGUSD,4h,baseline,17,58.8,0.737,12.5
+open-market candles,Delta SLVONUSD,1h,C,39,43.6,0.266,10.4
+open-market candles,Delta SLVONUSD,1h,baseline,52,36.5,0.039,2.0
+open-market candles,Delta SLVONUSD,30m,C,78,41.0,0.156,12.2
+open-market candles,Delta SLVONUSD,30m,baseline,78,35.9,-0.015,-1.2
+open-market candles,Delta SLVONUSD,4h,C,16,37.5,0.117,1.9
+open-market candles,Delta SLVONUSD,4h,baseline,21,23.8,-0.321,-6.7
+open-market candles,Delta XAUTUSD,1h,C,35,45.7,0.358,12.5
+open-market candles,Delta XAUTUSD,1h,baseline,37,43.2,0.278,10.3
+open-market candles,Delta XAUTUSD,30m,C,67,38.8,0.12,8.0
+open-market candles,Delta XAUTUSD,30m,baseline,75,32.0,-0.092,-6.9
+open-market candles,Delta XAUTUSD,4h,C,11,45.5,0.378,4.2
+open-market candles,Delta XAUTUSD,4h,baseline,16,56.2,0.678,10.8
+open-market candles,PAXG gold 2024-26,1h,C,129,43.4,0.258,33.2
+open-market candles,PAXG gold 2024-26,1h,baseline,148,39.2,0.128,19.0
+open-market candles,PAXG gold 2024-26,30m,C,248,38.3,0.086,21.2
+open-market candles,PAXG gold 2024-26,30m,baseline,274,37.2,0.048,13.2
+open-market candles,PAXG gold 2024-26,4h,C,51,51.0,0.497,25.4
+open-market candles,PAXG gold 2024-26,4h,baseline,54,46.3,0.357,19.3
+open-market candles,dev gold (used to choose),1h,C,171,36.8,0.05,8.6
+open-market candles,dev gold (used to choose),1h,baseline,198,35.4,0.007,1.4
+open-market candles,dev gold (used to choose),30m,C,358,31.8,-0.112,-40.2
+open-market candles,dev gold (used to choose),30m,baseline,359,32.9,-0.087,-31.1
+open-market candles,dev gold (used to choose),4h,C,65,36.9,0.071,4.6
+open-market candles,dev gold (used to choose),4h,baseline,97,34.0,-0.007,-0.7

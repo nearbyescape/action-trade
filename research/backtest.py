@@ -60,6 +60,15 @@ def morning_news(bea_dates):
     return out
 
 
+def open_only(d):
+    """Candles from the open market only. Swings and trend must not be shaped by weekend or holiday prices."""
+    e = d.index.tz_convert("America/New_York"); h, w = e.hour + e.minute / 60, e.dayofweek
+    shut = (w == 5) | ((w == 4) & (h >= 17)) | ((w == 6) & (h < 18)) | ((h >= 17) & (h < 18))
+    # a holiday session runs from 18:00 the evening before to 17:00 on the day
+    session = (e + pd.Timedelta(hours=6)).strftime("%Y-%m-%d")
+    return d[~(shut | session.isin(HOLIDAYS))]
+
+
 def excluded(close_utc, sec, news, fomc):
     """True where a signal must be ignored. A signal is dropped if its own candle touches a closed market or
     holiday, or if a scheduled release falls between 1h before the candle and one full candle (min 2h) after it."""
@@ -170,7 +179,7 @@ if __name__ == "__main__":
         fund = load(f"{data}/FUNDING_{sym}_1h.json")["close"]
         for tf in RULE:
             for ex in (True, False):
-                t = trades(base, path, tf, COST[metal], news, fomc, funding=fund, exclude=ex)
+                t = trades(open_only(base) if ex else base, path, tf, COST[metal], news, fomc, funding=fund, exclude=ex)
                 rows.append(dict(data=f"Delta {sym}", tf=tf, exclusions=ex, **summary(t)))
                 if ex and len(t): t.assign(symbol=sym, timeframe=tf).to_csv(f"{out}/trades_{sym}_{tf}.csv", index=False)
     else:
@@ -179,7 +188,7 @@ if __name__ == "__main__":
         for tf in RULE:
             if RULE[tf][1] < (base.index[1] - base.index[0]).total_seconds(): continue
             for ex in (True, False):
-                t = trades(base, base, tf, COST[metal], news, fomc, flat_funding=float(fr), exclude=ex)
+                t = trades(open_only(base) if ex else base, base, tf, COST[metal], news, fomc, flat_funding=float(fr), exclude=ex)
                 rows.append(dict(data=name, tf=tf, exclusions=ex, **summary(t)))
                 if ex and len(t): t.to_csv(f"{out}/long_{metal}_{tf}.csv", index=False)
     pd.DataFrame(rows).to_csv(f"{out}/summary_{job.split(':')[0 if not job.startswith('delta') else 1].replace(' ', '_')}.csv", index=False)

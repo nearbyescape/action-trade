@@ -4,10 +4,10 @@ Research date: 27 December 2026. Data: Delta Exchange India public API, Binance 
 
 ## 1. What the research says
 
-1. **Only one setup is worth building first:** a gold break of structure on 4h, in the direction of the 1d trend. At a strict 1:2 it averaged +0.12R per trade after costs over six years, and +0.68R on Delta since April 2026. That is promising, not proven.
+1. **Only one setup is worth building first:** a gold break of structure on 1h and 4h, in the direction of the higher-timeframe trend, using open-market candles only. At a strict 1:2 it won 46% of 215 trades over the last three years and averaged +0.34R per trade after costs. That is promising, not proven.
 2. **Silver has no tradable setup yet.** Nothing tested was reliably profitable. Launch silver with charts and levels, and switch signals on only if a rule passes the gates in section 6.
 3. **30m should not produce standalone signals.** All five setups lost money on 30m over six years.
-4. **Excluding weekends and holidays helps on 30m and 1h.** On 4h gold it made little difference over six years.
+4. **Weekends and holidays must be removed from the candles, not just from entries.** This was the one improvement that held up on unseen data.
 5. **Excluding news did not improve results.** Keep it as protection against slippage, not as an accuracy booster.
 
 "R" is the amount risked on a trade: a trade risking $100 that makes $18 is +0.18R.
@@ -65,43 +65,47 @@ First-round test of all five setups. Rules were fixed before testing: entry at t
 
 | Setup | Result |
 |---|---|
-| Break of structure | Best family on gold, but only with the higher-timeframe trend |
+| Break of structure | Best setup on gold, but only with the higher-timeframe trend |
 | Break and retest | Positive on 4h gold futures, flat on six-year PAXG |
 | Inside-bar breakout | Mixed, small samples |
 | Liquidity sweep reversal | Lost in all 16 market and timeframe combinations |
 | Rejection candle at a level | Mostly negative, small samples |
 
-**Lead candidate: gold break of structure with the higher-timeframe trend, strict 1:2**
+**Current rule: break of structure, strict 1:2, open-market candles**
 
-Every trade ends at its stop (-1R) or its target (+2R), before costs. Delta trades were replayed on Delta's own 1-minute prices with its actual funding. Weekends, holidays and news are excluded.
+Every trade ends at its stop (-1R) or its target (+2R), before costs. Weekends, holidays and news are excluded, and swings and trend are built only from open-market candles.
 
-| Market | Timeframe | Trades | Wins | Win rate | Average | Total | Worst dip |
+Main test window: the last three years (27 Dec 2023 to 27 Dec 2026). Gold is PAXG, which trades 24/7 like Delta. Silver is COMEX futures, available only from August 2024.
+
+| Market | Timeframe | Trades | Per month | Win rate | Average | Total | Worst dip |
 |---|---|---|---|---|---|---|---|
-| Delta XAUTUSD, Apr–Dec 2026 | 4h | 16 | 9 | 56% | +0.68R | +10.8R | 2.3R |
-| | 1h | 37 | 16 | 43% | +0.28R | +10.3R | 5.1R |
-| | 30m | 75 | 24 | 32% | -0.09R | -6.9R | 12.2R |
-| | 1d | 5 | 2 | 40% | +0.25R | +1.2R | 2.0R |
-| Delta SLVONUSD, Feb–Dec 2026 | 4h | 21 | 5 | 24% | -0.32R | -6.7R | 11.5R |
-| | 1h | 52 | 19 | 37% | +0.04R | +2.0R | 11.7R |
-| | 30m | 78 | 28 | 36% | -0.02R | -1.2R | 12.1R |
-| | 1d | 2 | 1 | 50% | +0.57R | +1.1R | 1.1R |
-| PAXG gold, 2020–26 | 4h | 151 | 58 | 38% | +0.12R | +18.5R | 16.4R |
-| | 1h | 346 | 128 | 37% | +0.06R | +20.4R | 17.3R |
-| | 30m | 633 | 220 | 35% | -0.03R | -17.9R | 46.8R |
-| | 1d | 36 | 17 | 47% | +0.37R | +13.5R | 4.0R |
+| Gold, old rule | 1h + 4h | 256 | 7.1 | 41% | +0.19R | +47.5R | 11.5R |
+| **Gold, new rule** | **1h + 4h** | **215** | **6.0** | **46%** | **+0.34R** | **+72.3R** | **10.2R** |
+| | 4h | 62 | 1.7 | 52% | +0.51R | +31.6R | 4.1R |
+| | 1h | 153 | 4.2 | 44% | +0.27R | +40.8R | 7.7R |
+| | 30m | 296 | 8.2 | 39% | +0.09R | +26.7R | 20.1R |
+| | 1d | 12 | 0.3 | 50% | +0.41R | +4.9R | 4.1R |
+| Silver, new rule | 1h + 4h | 169 | 5.9 | 37% | +0.04R | +7.3R | 18.7R |
+
+On Delta's own 1-minute prices since launch (1h + 4h):
+
+| Contract | Old rule | New rule |
+|---|---|---|
+| XAUTUSD | 53 trades, 47% wins, +21.1R | 46 trades, 46% wins, +16.7R |
+| SLVONUSD | 73 trades, 33% wins, -4.7R | 55 trades, 42% wins, +12.3R |
+
+**Improvements that were tried and rejected.** Twenty filters were tested on gold before August 2024 and on seven other markets. The best combination (first two breaks of a move, London and New York hours, weekly trend) lifted that gold data from 0.00R to +0.28R per trade, then failed on unseen data: gold did not improve and silver got much worse. It is not used. Details: `research/results/improvement_tests.csv`.
 
 Why this is not proof:
 
-- Well over 100 combinations were tried, so good-looking results can come from luck.
-- On 4h, the plausible range for the six-year average is -0.11R to +0.35R, which includes zero.
-- The six-year 4h test lost money in 2020 and 2021 and had 12 losses in a row.
-- Gold fell through most of the Delta period: 14 of the 16 XAUTUSD 4h trades were sells.
-- 1h gold falls to about break-even over six years if costs double.
+- Many ideas were tried, so some of the improvement may be luck.
+- Gold rose strongly over these three years. Buys made +81.4R and sells lost 9.1R.
+- Before 2022 the rule lost money: -9.1R in late 2020 and -12.9R in 2021.
+- On Delta gold itself the new rule did slightly worse than the old one, on a small sample.
+- 30m gained 0.09R per trade with a 20R dip, and lost money before August 2024. It stays chart-only.
 - Exclusions stop new entries only. Open trades still run through weekends and news.
 
-An earlier version of this table showed +0.18R on 4h. That test closed trades after 40 bars and did not exclude CPI. The strict version above replaces it.
-
-Full trade list: `research/results/delta_trades_1to2.csv`. To reproduce, run `fetch_delta.py` and `fetch_paxg_history.py`, then `backtest.py`, all in `research/`.
+Full Delta trade list: `research/results/delta_trades_1to2.csv`. To reproduce, run the `fetch_*.py` scripts, then `three_years.py` and `backtest.py`, all in `research/`.
 
 Published research points the same way. Park and Irwin found technical rules generally unprofitable in US futures after correcting for data snooping. An intraday study found profitable rules for gold but not for silver.
 
@@ -113,19 +117,18 @@ Published research points the same way. Park and Irwin found technical rules gen
 |---|---|
 | 1d | Trend direction only |
 | 4h | Gold signals |
-| 1h | Gold "watch" alerts, labelled experimental |
+| 1h | Gold signals, only when 4h and 1d trends agree |
 | 30m | Chart and levels only |
 
 1. A swing high or low is a bar whose extreme is the highest or lowest of the 3 bars either side. It counts only once those 3 bars have closed, so signals never repaint.
 2. The trend is up after a close above the last swing high, and down after a close below the last swing low.
-3. Signal: a 4h close beyond the last swing, in the direction of the 1d trend.
+3. Signal: a 4h close beyond the last swing in the direction of the 1d trend, or a 1h close beyond the last swing in the direction of both the 4h and 1d trends.
 4. Stop at the opposite swing. Skip the trade if the stop is more than 4 times the average bar range.
 5. Target is always 2R (1:2). A trade ends only at its stop or its target.
-6. Skip if round-trip cost exceeds 10% of the amount risked. This rule is new and still needs testing.
 
-Expect about 2 gold signals a month on 4h and 5 on 1h. More signals would mean weaker ones.
+Expect about 2 gold signals a month on 4h and 4 on 1h. More signals would mean weaker ones.
 
-**Candles.** Delta's daily candle closes at 00:00 UTC (05:30 IST), which creates separate Saturday and Sunday candles. We will build 4h and 1d candles from 30m data on the New York trading day and compare both versions in phase 2.
+**Candles.** Build all candles from Delta's 30m data after removing weekends, the daily break and COMEX holidays. Delta's ready-made 1h, 4h and 1d candles include weekend prices, so they must not be used for signals.
 
 ## 6. Validation gates
 
@@ -137,7 +140,7 @@ A rule goes live only if it passes all of these:
 4. Survives a multiple-testing correction (Deflated Sharpe Ratio).
 5. Paper trading for at least 3 months or 30 signals, whichever is later, with fills close to the backtest.
 
-At 2 signals a month, gate 5 takes about 15 months for 4h gold. It checks that execution matches; it cannot prove an edge alone. Until then the app labels signals "paper".
+At about 6 gold signals a month across 1h and 4h, gate 5 takes about 5 months. It checks that execution matches; it cannot prove an edge alone. Until then the app labels signals "paper".
 
 ## 7. System design
 
