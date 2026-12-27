@@ -114,6 +114,18 @@ Details: `research/results/indicator_tests.csv`.
 
 This is more risk, not a better edge: profit per unit of worst dip falls from 7.1 to 6.3. It did not help before August 2024 (+9.1R against +13.2R), and it hurt COMEX silver. Keep 1 as the default and track 2 in paper trading, for gold only.
 
+**One trade every day: tested and rejected.** "Forced daily" enters at 08:00 UTC in the 1d trend, with the stop beyond the last 24 hours and a 1:2 target.
+
+| Version | Trades per month | Days with a trade | Win rate | Average | Total | Worst dip |
+|---|---|---|---|---|---|---|
+| Gold 1h + 4h, 3 years (core) | 6.0 | 26% | 46% | +0.34R | +72.3R | 10.2R |
+| Gold 30m + 1h + 4h, 3 years | 14.4 | 43% | 42% | +0.19R | +99.0R | 29.5R |
+| Gold forced daily, 3 years | 20.9 | 100% | 39% | +0.11R | +82.6R | 25.6R |
+| Gold + silver, 30m + 1h + 4h, Delta May–Dec 2026 | 28.5 | 56% | 42% | +0.22R | +48.5R | 15.8R |
+| Gold forced daily, Delta May–Dec 2026 | 18.9 | 90% | 34% | -0.01R | -1.1R | 22.0R |
+
+The forced daily trade also lost 37.6R on gold from October 2020 to August 2024, with a 65.6R dip, and 28.6R on COMEX silver. The app gives a daily briefing instead, and the wider gold and silver version runs on paper only.
+
 Why this is not proof:
 
 - Many ideas were tried, so some of the improvement may be luck.
@@ -123,7 +135,7 @@ Why this is not proof:
 - 30m gained 0.09R per trade with a 20R dip, and lost money before August 2024. It stays chart-only.
 - Exclusions stop new entries only. Open trades still run through weekends and news.
 
-Full Delta trade list: `research/results/delta_trades_1to2.csv`. To reproduce, run the `fetch_*.py` scripts, then `three_years.py`, `backtest.py`, `indicators.py` and `stack.py`, all in `research/`.
+Full Delta trade list: `research/results/delta_trades_1to2.csv`. To reproduce, run the `fetch_*.py` scripts, then `three_years.py`, `backtest.py`, `indicators.py`, `stack.py` and `daily.py`, all in `research/`.
 
 Published research points the same way. Park and Irwin found technical rules generally unprofitable in US futures after correcting for data snooping. An intraday study found profitable rules for gold but not for silver.
 
@@ -190,7 +202,7 @@ If a calendar is missing or stale, the engine holds signals and shows why.
 
 **Screens**
 
-1. Dashboard: gold and silver cards with trend, market status (open, weekend, holiday, news block) and countdown to the next event.
+1. Dashboard: a daily briefing (trend, the exact price that would trigger a signal, or why there is no trade today), plus gold and silver cards with trend, market status (open, weekend, holiday, news block) and countdown to the next event.
 2. Chart: 30m, 1h, 4h and 1d with swings, breaks, entry, stop and target.
 3. Signals: live, closed and suppressed, each with its reason.
 4. Performance: every signal including losers, average R, drawdown and results by month.
