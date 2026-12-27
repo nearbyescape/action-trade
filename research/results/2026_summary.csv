@@ -1,0 +1,24 @@
+market,tf,trades,wins,win_pct,avg_R,total_R,max_dd_R,lose_run,long,short
+Delta gold (XAUTUSD),30m,67,26,38.8,0.12,8.0,9.9,6,9/+2.4R,58/+5.7R
+Delta gold (XAUTUSD),1h,35,16,45.7,0.358,12.5,3.2,3,8/+3.6R,27/+8.9R
+Delta gold (XAUTUSD),4h,11,5,45.5,0.378,4.2,2.0,2,2/+0.9R,9/+3.3R
+Delta gold (XAUTUSD),1d,4,2,50.0,0.57,2.3,2.0,2,1/-1.1R,3/+3.3R
+Delta gold (XAUTUSD),1h+4h,46,21,45.7,0.363,16.7,4.1,3,10/+4.5R,36/+12.2R
+Delta gold (XAUTUSD),all,117,49,41.9,0.231,27.0,12.6,9,20/+5.8R,97/+21.2R
+Delta silver (SLVONUSD),30m,78,32,41.0,0.156,12.2,8.9,5,25/-0.5R,53/+12.6R
+Delta silver (SLVONUSD),1h,39,17,43.6,0.266,10.4,7.8,6,14/+0.0R,25/+10.3R
+Delta silver (SLVONUSD),4h,16,6,37.5,0.116,1.9,4.2,4,7/-1.4R,9/+3.2R
+Delta silver (SLVONUSD),1d,3,1,33.3,0.014,0.0,2.1,2,1/-1.1R,2/+1.2R
+Delta silver (SLVONUSD),1h+4h,55,23,41.8,0.222,12.2,9.7,9,21/-1.3R,34/+13.6R
+Delta silver (SLVONUSD),all,136,56,41.2,0.18,24.4,12.5,7,47/-3.0R,89/+27.4R
+Full-year gold (PAXG),30m,99,36,36.4,0.045,4.4,15.4,8,30/-1.7R,69/+6.1R
+Full-year gold (PAXG),1h,46,19,41.3,0.213,9.8,4.2,4,17/+3.1R,29/+6.7R
+Full-year gold (PAXG),4h,20,10,50.0,0.493,9.9,4.0,4,7/+7.7R,13/+2.2R
+Full-year gold (PAXG),1d,5,1,20.0,-0.389,-1.9,4.1,4,3/-3.2R,2/+1.2R
+Full-year gold (PAXG),1h+4h,66,29,43.9,0.297,19.6,8.2,6,24/+10.8R,42/+8.8R
+Full-year gold (PAXG),all,170,66,38.8,0.13,22.1,15.8,13,57/+5.9R,113/+16.2R
+Full-year silver (COMEX),1h,47,19,40.4,0.168,7.9,5.7,5,20/+2.8R,27/+5.1R
+Full-year silver (COMEX),4h,19,6,31.6,-0.084,-1.6,8.5,7,8/-2.5R,11/+0.9R
+Full-year silver (COMEX),1d,4,3,75.0,1.348,5.4,0.9,1,1/+2.0R,3/+3.4R
+Full-year silver (COMEX),1h+4h,66,25,37.9,0.095,6.3,11.8,7,28/+0.3R,38/+6.0R
+Full-year silver (COMEX),all,70,28,40.0,0.167,11.7,9.6,7,29/+2.3R,41/+9.4R

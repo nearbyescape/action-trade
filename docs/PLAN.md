@@ -92,7 +92,18 @@ On Delta's own 1-minute prices since launch (1h + 4h):
 | Contract | Old rule | New rule |
 |---|---|---|
 | XAUTUSD | 53 trades, 47% wins, +21.1R | 46 trades, 46% wins, +16.7R |
-| SLVONUSD | 73 trades, 33% wins, -4.7R | 55 trades, 42% wins, +12.3R |
+| SLVONUSD | 73 trades, 33% wins, -4.7R | 55 trades, 42% wins, +12.2R |
+
+**This year only (2026, new rule, 1h + 4h).** Gold fell about 17% this year, so most trades were sells.
+
+| Market | Period | Trades | Win rate | Total | Worst dip |
+|---|---|---|---|---|---|
+| Delta gold (XAUTUSD) | Since 17 Apr listing | 46 | 46% | +16.7R | 4.1R |
+| Delta silver (SLVONUSD) | Since 26 Feb listing | 55 | 42% | +12.2R | 9.7R |
+| Gold (PAXG) | Full year | 66 | 44% | +19.6R | 8.2R |
+| Silver (COMEX) | Full year | 66 | 38% | +6.3R | 11.8R |
+
+All timeframes and every trade: `research/results/2026_summary.csv` and `research/results/2026_trades.csv`. Reproduce with `research/this_year.py`.
 
 **Improvements that were tried and rejected.** Twenty filters were tested on gold before August 2024 and on seven other markets. The best combination (first two breaks of a move, London and New York hours, weekly trend) lifted that gold data from 0.00R to +0.28R per trade, then failed on unseen data: gold did not improve and silver got much worse. It is not used. Details: `research/results/improvement_tests.csv`.
 
