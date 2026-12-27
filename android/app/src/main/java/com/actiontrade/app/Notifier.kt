@@ -55,7 +55,8 @@ object Notifier {
         is ReadyAlert -> ready(c, core, a.market, a.step, a.price, a.minutes, a.second, a.key)
         is TradeAlert -> trade(c, core, a.market, a.trade, a.key)
         is ResultAlert -> { val t = a.trade; val won = t.result == "win"; post(c, a.key, note(c, RESULT, "${a.market.name} ${t.tf}: ${if (won) "target" else "stop"} hit", "${if (won) "+" else ""}${"%.2f".format(Locale.US, t.r)}R at ${money(t.exit!!)}", a.market.symbol, t.tf).setAutoCancel(true).build()) }
-        is ReadyOver -> if (a.traded) manager(c).cancel(a.key, 2) else if (manager(c).activeNotifications.any { it.tag == a.key })
+        is ReadyOver -> if (a.late) post(c, a.key, note(c, READY, "Missed: ${a.market.name.lowercase()} ${a.tf} gave a trade", "This phone could not check prices when the candle closed, so the trade alert was not sent. The trade is under Signals. Do not chase it.", a.market.symbol, a.tf).setOnlyAlertOnce(true).setAutoCancel(true).build())
+            else if (a.traded) manager(c).cancel(a.key, 2) else if (manager(c).activeNotifications.any { it.tag == a.key })
             post(c, a.key, note(c, READY, "No trade this time · ${a.market.name.lowercase()} ${a.tf}", "The candle closed without a signal. Still watching.", a.market.symbol, a.tf).setOnlyAlertOnce(true).setAutoCancel(true).setTimeoutAfter(3_600_000).build()) else Unit
     }
 
@@ -78,6 +79,8 @@ object Notifier {
         val text = when {
             core.error != null -> "${core.error}. Trying again at ${core.clock(next)}."
             view == null -> "Loading prices from Delta"
+            view.getBoolean("expired") -> "No signals: the news calendar has ended. Update the app."
+            !view.getBoolean("healthy") -> "Prices are late. Trying again at ${core.clock(next)}."
             !view.getJSONObject("status").getBoolean("open") -> view.getJSONObject("status").let { "Signals paused: ${it.optString("reason").lowercase()}" }
             s.isEmpty() -> "No gold signal can form right now. Still watching."
             else -> s.joinToString(" · ") { "${it.tf} ${if (it.side > 0) "buy above" else "sell below"} ${money(it.price)}" }
@@ -92,8 +95,8 @@ object Notifier {
 
     /** Lets the user hear and see both alerts without waiting for the market. */
     fun test(c: Context, core: Core, kind: String) {
-        val m = Core.MARKETS[0]; val p = core.price(m.symbol) ?: 3600.0; val due = (Engine.now() / 3600 + 1) * 3600
-        if (kind == READY) ready(c, core, m, Step("1h", -1, p + 6, p + 40, 20.0, "ready", null, null, due, true), p, ((due - Engine.now()) / 60).toInt(), false, "test-ready", true)
-        else trade(c, core, m, Trade("1h", Engine.now(), Engine.now(), -1, p, p + 40, p - 80, 1.0, "open"), "test-trade", true)
+        val m = Core.MARKETS[0]; val p = core.price(m.symbol) ?: 3600.0; val now = c.engine.now(); val due = (now / 3600 + 1) * 3600
+        if (kind == READY) ready(c, core, m, Step("1h", -1, p + 6, p + 40, 20.0, "ready", null, null, due, true), p, ((due - now) / 60).toInt(), false, "test-ready", true)
+        else trade(c, core, m, Trade("1h", now, now, -1, p, p + 40, p - 80, 1.0, "open"), "test-trade", true)
     }
 }

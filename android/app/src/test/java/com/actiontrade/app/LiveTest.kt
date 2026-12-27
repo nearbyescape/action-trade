@@ -17,7 +17,7 @@ class LiveTest {
         val web = System.getenv("WEB_APP"); assumeTrue(web != null)
         val now = System.currentTimeMillis() / 1000; val store = MemStore()
         for (m in Core.MARKETS) store.put("${m.symbol}_1m", Bars(longArrayOf(now / 60 * 60 - 20 * 86400), doubleArrayOf(1.0), doubleArrayOf(1.0), doubleArrayOf(1.0), doubleArrayOf(1.0)))  // so that 14 days of minutes are fetched
-        val core = Core(store, Delta(Delta.URL), calendar(), now)
+        val core = Core(store, Delta(Delta.URL) { System.nanoTime() / 1_000_000 }, calendar(), now)
         val alerts = core.tick(now); val mine = core.view!!
         val other = JSONObject((URL("$web/api/state").openConnection(Proxy.NO_PROXY)).getInputStream().bufferedReader().readText())
         fun rows(v: JSONObject) = v.getJSONArray("trades").let { a -> (0 until a.length()).map { a.getJSONObject(it) } }

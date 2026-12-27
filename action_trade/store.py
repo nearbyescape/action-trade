@@ -1,4 +1,5 @@
 """Delta Exchange India market data, kept in a local SQLite file. Public endpoints only; no API key, no orders."""
+import email.utils
 import json
 import sqlite3
 import threading
@@ -11,6 +12,18 @@ import pandas as pd
 
 API = "https://api.india.delta.exchange/v2"
 SECONDS = {"1m": 60, "30m": 1800, "1h": 3600}
+OFFSET = {"seconds": 0.0}  # how far this computer's clock is behind Delta's
+
+
+def clock():
+    """The true time. A wrong computer clock is corrected with the time in Delta's replies."""
+    return time.time() + OFFSET["seconds"]
+
+
+def learn(headers):
+    if not headers.get("Date"): return
+    gap = email.utils.parsedate_to_datetime(headers["Date"]).timestamp() + int(headers.get("Age") or 0) + 0.5 - time.time()
+    OFFSET["seconds"] = gap if abs(gap) > 3 else 0.0
 
 
 def get(path, **params):
@@ -18,7 +31,8 @@ def get(path, **params):
     for attempt in range(4):
         try:
             with urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "action-trade"}), timeout=15) as r:
-                return json.load(r)["result"]
+                answer = json.load(r)["result"]; learn(r.headers)
+                return answer
         except Exception as e:
             error = e
             time.sleep(1 + attempt)
@@ -26,8 +40,8 @@ def get(path, **params):
 
 
 def closed(rows, seconds, now):
-    """Drop candles that are still forming, and the invented flat candles Delta returns for future times."""
-    return [c for c in rows or [] if c["time"] + seconds <= now]
+    """Drop candles that are still forming, the invented flat candles Delta returns for future times, and any without all prices."""
+    return [c for c in rows or [] if c["time"] + seconds <= now and all(c.get(k) for k in ("open", "high", "low", "close"))]
 
 
 class Store:
@@ -56,8 +70,11 @@ class Store:
 
     def sync(self, symbol, resolution, since, fetch=get, now=None):
         """Fetch what is missing. The last two hours are read again in case a candle was corrected."""
-        now, sec = now or time.time(), SECONDS[resolution]
+        now, sec = now or clock(), SECONDS[resolution]
         series, last = f"{symbol}_{resolution}", self.last(f"{symbol}_{resolution}")
+        if last and last + sec > now + 60:  # saved while the clock was ahead
+            with self.lock, self.db: self.db.execute("DELETE FROM candles WHERE series=? AND time>?", (series, now - sec))
+            last = self.last(series)
         start = max(since, last - 7200) if last else since
         step = sec * 1900
         spans = [(a, min(a + step, int(now))) for a in range(int(start), int(now), step)]
@@ -75,10 +92,11 @@ class Store:
         d.index = pd.to_datetime(d.pop("time"), unit="s", utc=True)
         return d.astype(float)
 
-    def signal(self, key):
+    def signals(self, symbol):
+        """Every saved signal of one market, by id."""
         with self.lock:
-            row = self.db.execute("SELECT first_seen, on_time, alerted, body FROM signals WHERE id=?", (key,)).fetchone()
-        return row and dict(first_seen=row[0], on_time=bool(row[1]), alerted=row[2], body=json.loads(row[3]))
+            rows = self.db.execute("SELECT id, first_seen, on_time, alerted, body FROM signals WHERE id LIKE ?", (symbol + "|%",)).fetchall()
+        return {r[0]: dict(first_seen=r[1], on_time=bool(r[2]), alerted=r[3], body=json.loads(r[4])) for r in rows}
 
     def save_signal(self, key, first_seen, on_time, body, alerted=0):
         """alerted: 0 nothing sent, 1 signal sent, 2 result sent."""

@@ -5,7 +5,7 @@ import pandas as pd
 import pytest
 from fastapi.testclient import TestClient
 
-from action_trade import service as sv
+from action_trade import service as sv, store
 from action_trade.__main__ import create_app
 from action_trade.store import Store, closed
 from test_strategy import walk
@@ -56,11 +56,28 @@ def first_signal(app, after_days=25):
     return dict(FOUND)
 
 
+def both(app, monkeypatch):
+    """Add silver, on the same prices."""
+    gold = sv.MARKETS["XAUTUSD"]
+    monkeypatch.setattr(sv, "MARKETS", {"XAUTUSD": gold, "SLVONUSD": {**gold, "name": "Silver", "core": (), "second": ()}})
+
+
+def failing(app, monkeypatch, bad):
+    """Make requests for which bad(path, params) is true fail."""
+    ex = app.fetch
+    def fetch(path, **p):
+        if bad(path, p): raise ConnectionError("no answer")
+        return ex(path, **p)
+    monkeypatch.setattr(app, "fetch", fetch)
+
+
 def find(view, key): return next((t for t in view["trades"] if t["id"] == key), None)
 
 
 def test_unfinished_and_future_candles_are_dropped():
-    assert closed([dict(time=0), dict(time=60), dict(time=120)], 60, 125) == [dict(time=0), dict(time=60)]
+    row = lambda t, **k: {**dict(time=t, open=1, high=1, low=1, close=1), **k}
+    assert closed([row(0), row(60), row(120)], 60, 125) == [row(0), row(60)]
+    assert closed([row(0, open=None), row(60)], 60, 125) == [row(60)] and closed(None, 60, 125) == []
 
 
 def test_store_replaces_corrected_candles(tmp_path):
@@ -109,6 +126,64 @@ def test_alert_is_retried_then_sent_once_without_leaking_the_token(app, monkeypa
     broken[0] = False
     app.at(want["signal"] + 65); app.at(want["signal"] + 125)
     assert len([m for m in sent if "30m" in m]) == 1 and "Target" in sent[0]
+
+
+def test_silver_trouble_does_not_stop_gold(app, monkeypatch):
+    want = first_signal(app); both(app, monkeypatch); app.live_since = want["signal"] - 86400
+    app.at(want["signal"] - 600); assert len(app.view["markets"]) == 2 and any(t["metal"] == "Silver" for t in app.view["trades"])
+    failing(app, monkeypatch, lambda path, p: "SLVONUSD" in path + p.get("symbol", ""))
+    view = app.at(want["signal"] + 305)
+    assert view["healthy"] and find(view, want["id"])["source"] == "live" and [m["stale"] for m in view["markets"]] == [False, True]
+    assert any(t["metal"] == "Silver" for t in view["trades"])  # the silver record stays on the screen
+
+
+def test_silver_missing_from_the_start(app, monkeypatch):
+    want = first_signal(app); both(app, monkeypatch); app.live_since = want["signal"] - 86400
+    failing(app, monkeypatch, lambda path, p: "SLVONUSD" in path + p.get("symbol", ""))
+    view = app.at(want["signal"] + 5); assert [m["name"] for m in view["markets"]] == ["Gold"] and find(view, want["id"])["source"] == "live"
+
+
+def test_missing_latest_price_does_not_stop_trades(app, monkeypatch):
+    want = first_signal(app); app.live_since = want["signal"] - 86400
+    failing(app, monkeypatch, lambda path, p: path.startswith("tickers/"))
+    view = app.at(want["signal"] + 65); assert find(view, want["id"])["source"] == "live" and view["markets"][0]["price"] > 0 and app.prices()["prices"] == {}
+
+
+def test_invented_prices_from_a_fast_clock_are_removed(app, monkeypatch):
+    want = first_signal(app); app.live_since = want["signal"] - 86400; now = want["signal"] - 3600
+    app.at(now); app.store.db.executemany("INSERT OR REPLACE INTO candles VALUES('XAUTUSD_1m',?,1,1,1,1)", [(now + k * 60,) for k in range(300)])
+    app.store.db.executemany("INSERT OR REPLACE INTO candles VALUES('XAUTUSD_30m',?,1,1,1,1)", [(now + k * 1800,) for k in range(10)])
+    view = app.at(now + 60); assert view["data_until"] <= now + 60 and app.store.frame("XAUTUSD_1m")["low"].min() > 1 and app.store.frame("XAUTUSD_30m")["low"].min() > 1
+    assert find(app.at(want["signal"] + 5), want["id"])["source"] == "live"
+
+
+def test_a_wrong_computer_clock_is_corrected(monkeypatch):
+    monkeypatch.setattr(store, "OFFSET", {"seconds": 0.0}); monkeypatch.setattr("action_trade.store.time.time", lambda: 1797411600.0 + 7200)
+    store.learn({"Date": "Wed, 16 Dec 2026 09:00:00 GMT", "Age": "4"}); assert store.clock() == 1797411604.5
+    monkeypatch.setattr("action_trade.store.time.time", lambda: 1797411601.0); store.learn({"Date": "Wed, 16 Dec 2026 09:00:00 GMT"}); assert store.clock() == 1797411601.0
+
+
+def test_a_skipped_signal_never_turns_into_a_trade(app, telegram):
+    want = first_signal(app); app.live_since = want["signal"] - 86400; app.at(want["signal"] - 60)
+    app.store.save_signal(want["id"], want["signal"], True, {**want, "result": "skipped", "reason": "stop too wide", "exit": None, "exit_time": None, "R": None})
+    assert find(app.at(want["signal"] + 65), want["id"])["result"] == "skipped" and not [m for m in telegram if " 30m" in m]
+
+
+def test_an_announced_trade_is_followed_even_if_delta_corrects_the_candle(app, telegram):
+    want = first_signal(app); app.live_since = want["signal"] - 86400; app.at(want["signal"] + 65)
+    told = find(app.view, want["id"]); a, b = (pd.Timestamp(want["signal"] + k, unit="s", tz="UTC") for k in (-1800, -1))
+    one, app.ex.one = app.ex.one, app.ex.one.copy(); app.ex.one.loc[a:b] = one["close"][:a].iloc[-2]
+    view = app.at(want["signal"] + 125); assert want["id"] not in {t["id"] for t in app.computed["XAUTUSD"][1]["trades"]}
+    assert {k: find(view, want["id"])[k] for k in ("side", "stop", "target", "result")} == {**{k: told[k] for k in ("side", "stop", "target")}, "result": "open"}
+    done = find(app.at(want["exit_time"] + 120), want["id"]); assert (done["result"], done["R"]) == (want["result"], want["R"])
+    assert len([m for m in telegram if " 30m" in m and "hit at" in m]) == 1
+
+
+def test_an_ended_calendar_stops_signals_and_says_so(app, monkeypatch):
+    want = first_signal(app); app.live_since = want["signal"] - 86400
+    monkeypatch.setattr(sv.calendars, "coverage_end", lambda: pd.Timestamp(want["signal"] - 86400, unit="s", tz="UTC"))
+    view = app.at(want["signal"] + 5); assert view["expired"] and view["healthy"] and find(view, want["id"])["source"] == "missed"
+    assert TestClient(create_app(app, start=False)).get("/health").status_code == 503
 
 
 def test_plan_names_the_level_that_triggers(app):

@@ -13,15 +13,19 @@ function show(tab) {
 }
 $('nav').append(...Object.keys(NAMES).map(k => { const b = el('button', {type: 'button', onclick: () => show(k)}, NS('svg', {viewBox: '0 0 24 24', 'aria-hidden': 'true'}, NS('path', {d: ICON[k]})), el('span', {}, NAMES[k])); b.dataset.go = k; return b; }));
 window.back = () => { if (document.body.dataset.tab === 'now') return false; show('now'); return true; };
-window.openSignal = (symbol, tf) => { if (!state) return setTimeout(openSignal, 500, symbol, tf); ui.symbol = symbol; ui.tf = tf; controls(); show('chart'); };
+window.openSignal = (symbol, tf) => { if (!started) return setTimeout(openSignal, 500, symbol, tf); ui.symbol = symbol; ui.tf = tf; controls(); show('chart'); };
 
+const standing = t => { const now = live?.prices[t.symbol]?.price; return t.result === 'open' && now != null ? (now - t.entry) / (t.entry - t.stop) : null; };
+// Fresh prices also move the open trades in the Signals list. Only the numbers change, so scrolling and tapping are not disturbed.
+const cards = drawMarkets;
+drawMarkets = () => { cards(); document.querySelectorAll('.sig-top b:last-child').forEach(b => { const at = b.trade && standing(b.trade); if (at != null) b.textContent = `Now ${signed(at, 2)}R`; }); };
 const PICK = {open: t => t.result === 'open' || t.result === 'pending', closed: t => t.result === 'win' || t.result === 'loss', skipped: t => t.result === 'skipped'};
 drawSignals = () => {
   const rows = shown().filter(PICK[ui.list]).slice(0, 80);
   $('signals').replaceChildren(...(rows.length ? rows.map(t => {
-    const [c, i, w] = OUT[t.result] || ['', '–', REASON[t.reason]], now = live?.prices[t.symbol]?.price, at = t.result === 'open' && now != null ? (now - t.entry) / (t.entry - t.stop) : null;
+    const [c, i, w] = OUT[t.result] || ['', '–', REASON[t.reason]], at = standing(t);
     return el('button', {type: 'button', className: 'sig', onclick: () => openSignal(t.symbol, t.tf)},
-      el('span', {className: 'sig-top'}, el('b', {}, `${t.side === 'BUY' ? '▲ Buy' : '▼ Sell'} ${t.metal.toLowerCase()} · ${t.tf}${t.extra && t.result !== 'skipped' ? ' (second)' : ''}`), el('b', {}, t.R != null ? signed(t.R, 2) + 'R' : at != null ? `Now ${signed(at, 2)}R` : '')),
+      el('span', {className: 'sig-top'}, el('b', {}, `${t.side === 'BUY' ? '▲ Buy' : '▼ Sell'} ${t.metal.toLowerCase()} · ${t.tf}${t.extra && t.result !== 'skipped' ? ' (second)' : ''}`), Object.assign(el('b', {}, t.R != null ? signed(t.R, 2) + 'R' : at != null ? `Now ${signed(at, 2)}R` : ''), {trade: t})),
       el('span', {className: 'sig-mid'}, el('span', {}, el('small', {}, 'Entry'), price(t.entry)), el('span', {}, el('small', {}, 'Stop'), price(t.stop)), el('span', {}, el('small', {}, 'Target'), price(t.target))),
       el('span', {className: 'sig-low'}, el('span', {}, `${when(t.time)} IST`), el('span', {className: 'mark ' + c}, el('i', {}, i), `${w} · ${{backtest: 'Backtest', live: 'Live paper', missed: 'Seen late'}[t.source]}`)));
   }) : [el('p', {className: 'empty'}, {open: 'No open trades.', closed: 'No closed trades yet.', skipped: 'No skipped signals.'}[ui.list])]));
@@ -40,7 +44,8 @@ window.health = () => {
   const h = JSON.parse(Phone.health()), rows = [
     [h.notifications && h.trade && h.ready, 'Notifications allowed', 'Both alerts must be on, with sound.', 'notifications'],
     [h.battery, 'Battery use unrestricted', 'Without this, Android may stop the app while the phone sleeps.', 'battery'],
-    [h.exact, 'Exact alarms allowed', 'Wakes the app the moment a candle closes.', 'exact']];
+    [h.exact, 'Exact alarms allowed', 'Wakes the app the moment a candle closes.', 'exact'],
+    [h.sound, 'Alerts can be heard', 'Do Not Disturb is on or the notification volume is zero. To let trades through at night, open "Trade sound" below and allow it to override Do Not Disturb.', 'sound']];
   const list = rows.map(([ok, name, why, fix]) => el('li', {className: ok ? 'ok' : 'todo'}, el('i', {}, ok ? '✓' : '!'), el('span', {}, el('b', {}, name), ok ? null : el('small', {}, why)), ok ? null : el('button', {type: 'button', className: 'btn', onclick: () => Phone.fix(fix)}, 'Fix')));
   if (h.picky) list.push(el('li', {className: 'ask'}, el('i', {}, '?'), el('span', {}, el('b', {}, `${h.maker}: allow auto-start`), el('small', {}, `${h.maker} phones can stop background apps. Turn on auto-start or background activity for Action Trade. The app cannot check this itself.`)), el('button', {type: 'button', className: 'btn', onclick: () => Phone.fix('autostart')}, 'Open')));
   $('checks').replaceChildren(...list);

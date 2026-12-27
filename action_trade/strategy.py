@@ -148,6 +148,21 @@ def trend_at(base, tf, close, now=None):
 
 # ---------- trades ----------
 
+def follow(path, a, s, entry, stop, target, risk, cost, funding=None, flat_funding=0.0):
+    """How a trade entered at candle a of path ended, or None while it is still open."""
+    o, h, l = (path[k].values for k in ("open", "high", "low"))
+    hit_stop = (l[a:] <= stop) if s > 0 else (h[a:] >= stop)
+    any_hit = hit_stop | ((h[a:] >= target) if s > 0 else (l[a:] <= target))
+    if not any_hit.any(): return None
+    j = int(any_hit.argmax()); b = a + j; lost = bool(hit_stop[j])  # stop first if both fall in one candle
+    exit_ = (min(o[b], stop) if s > 0 else max(o[b], stop)) if lost else target
+    hours = (path.index[b] - path.index[a]).total_seconds() / 3600
+    rate = funding[path.index[a]:path.index[b]].mean() if funding is not None else flat_funding
+    rate = 0.0 if rate != rate else rate
+    net = (s * (exit_ - entry) - entry * (2 * cost + s * rate * 100 * hours / 8) / 1e4) / risk
+    return dict(result="loss" if lost else "win", at=b, exit=exit_, hours=hours, net_R=net)
+
+
 def simulate(base, path, tf, cost, events, funding=None, flat_funding=0.0, exclude=True, now=None, second=False):
     """Every signal in the trend direction, in order, with what happened to it.
 
@@ -161,7 +176,7 @@ def simulate(base, path, tf, cost, events, funding=None, flat_funding=0.0, exclu
     _, breaks, atr = structure(d)
     why = exclusions(close, sec, events) if exclude else {}
     trends = [trend_at(base, k, close, now) for k in HIGHER[tf]]
-    o, h, l = (path[k].values for k in ("open", "high", "low"))
+    o = path["open"].values
     start, busy, out = path.index.searchsorted(close), {False: -1, True: -1}, []  # busy: when the main and the extra trade end
     for i, s, stop in breaks:
         if any(t[i] != s for t in trends): continue
@@ -179,18 +194,10 @@ def simulate(base, path, tf, cost, events, funding=None, flat_funding=0.0, exclu
         if reason or pending:
             out.append({**row, "result": "skipped" if reason else "pending", "reason": reason or ""}); continue
         stop, target = row["stop"], row["target"]
-        hit_stop = (l[a:] <= stop) if s > 0 else (h[a:] >= stop)
-        hit_target = (h[a:] >= target) if s > 0 else (l[a:] <= target)
-        any_hit = hit_stop | hit_target
-        if not any_hit.any():
+        end = follow(path, a, s, entry, stop, target, risk, cost, funding, flat_funding)
+        if end is None:
             out.append({**row, "result": "open"}); busy[extra] = len(o); continue
-        j = int(any_hit.argmax()); b = a + j; lost = bool(hit_stop[j])  # stop first if both fall in one candle
-        exit_ = (min(o[b], stop) if s > 0 else max(o[b], stop)) if lost else target
-        hours = (path.index[b] - path.index[a]).total_seconds() / 3600
-        rate = funding[path.index[a]:path.index[b]].mean() if funding is not None else flat_funding
-        rate = 0.0 if rate != rate else rate
-        net = (s * (exit_ - entry) - entry * (2 * cost + s * rate * 100 * hours / 8) / 1e4) / risk
-        out.append({**row, "result": "loss" if lost else "win", "exit_time": path.index[b], "exit": exit_, "hours": hours, "net_R": net})
-        busy[extra] = b
+        b = end.pop("at"); busy[extra] = b
+        out.append({**row, **end, "exit_time": path.index[b]})
     columns = ["signal_time", "entry_time", "side", "entry", "stop", "target", "result", "reason", "exit_time", "exit", "hours", "risk_pct", "net_R", "extra"]
     return pd.DataFrame(out).reindex(columns=columns)

@@ -7,8 +7,9 @@ const signed = (x, d = 1) => { const v = Math.abs(x).toFixed(d); return (+v ? x 
 const when = (t, o = {day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false}) => new Date(t * 1000).toLocaleString('en-GB', {timeZone: 'Asia/Kolkata', ...o});
 const day = t => when(t, {day: 'numeric', month: 'short'}), REASON = {weekend: 'Weekend', holiday: 'Holiday', 'daily break': 'Daily break', news: 'News nearby', 'trade already open': 'Trade already open', 'stop too wide': 'Stop too far away'};
 const ui = {symbol: 'XAUTUSD', tf: '4h', list: 'open', source: 'history', group: 'focused', swings: true};
+const clock = () => Date.now() / 1000 - ahead; // the time in seconds, corrected if this device's clock is wrong
 const post = (url, body = {}) => fetch(url, {method: 'POST', headers: {'x-app': 'action-trade', 'content-type': 'application/json'}, body: JSON.stringify(body)});
-let state = null, history3 = null, live = null, chart, series, markers, lines = [], loadedKey = '';
+let state = null, started = false, ahead = 0, history3 = null, live = null, chart, series, markers, lines = [], loadedKey = '';
 
 function segment(id, options, key, after) {
   $(id).replaceChildren(...options.map(([v, label]) => el('button', {type: 'button', ariaPressed: String(ui[key] === v), onclick: () => { ui[key] = v; segment(id, options, key, after); after(); }}, label)));
@@ -24,7 +25,7 @@ function levels(s, state) {
   small.append(...(state === 'blocked' ? [`The next candle does not count: ${REASON[s.blocked].toLowerCase()}.`] : ['Candle closes in ', el('span', {'data-close': s.next_close}, left(s.next_close)), '.']));
   return small;
 }
-function left(t) { const s = Math.max(0, Math.round(t - Date.now() / 1000)), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return h ? `${h}h ${m}m` : m ? `${m}m ${String(s % 60).padStart(2, '0')}s` : `${s}s`; }
+function left(t) { const s = Math.max(0, Math.round(t - clock())), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return h ? `${h}h ${m}m` : m ? `${m}m ${String(s % 60).padStart(2, '0')}s` : `${s}s`; }
 function openTrade(t, now) {
   const at = now == null ? null : (now - t.entry) / (t.entry - t.stop), spot = at == null ? 1 / 3 : Math.min(1, Math.max(0, (at + 1) / 3));
   return el('div', {className: t.extra ? 'second' : ''}, `${t.extra ? 'Second ' : ''}${t.side === 'BUY' ? (t.extra ? 'buy' : 'Buy') : (t.extra ? 'sell' : 'Sell')} open since ${day(t.time)} at ${price(t.entry)}`,
@@ -49,6 +50,7 @@ function drawMarkets() {
     const core = m.steps.filter(s => s.tf === '1h' || s.tf === '4h').reverse(), arrow = {up: '▲ up', down: '▼ down', none: 'not clear'}, q = live?.prices[m.symbol] ?? m;
     return el('article', {className: 'card'},
       el('div', {className: 'top'}, el('h2', {}, m.name), el('span', {className: 'price'}, price(q.price)), el('span', {className: 'sym'}, `${m.symbol}${q.change == null ? '' : ` · ${signed(q.change, 2)}% in 24h`}`)),
+      ...(m.stale && state.healthy ? [el('p', {className: 'more'}, `New ${m.name.toLowerCase()} prices are missing, so its signals are on hold.`)] : []),
       el('div', {className: 'trends'}, el('span', {}, 'Daily trend ', el('b', {}, arrow[m.trend['1d']])), el('span', {}, '4h trend ', el('b', {}, arrow[m.trend['4h']]))),
       el('ul', {className: 'steps'}, ...core.map(s => el('li', {}, el('span', {className: 'tf'}, s.tf), step(s, m)))),
       el('p', {className: 'more'}, m.steps.some(s => s.core) ? `Over three years, 4h signals won ${winRate('4h')}% and 1h signals won ${winRate('1h')}%.` : 'Test signals only. Silver has not proved itself in backtests.'));
@@ -80,9 +82,9 @@ function drawAlerts() {
 function drawStatus() {
   const s = state.status, change = s.changes ? when(s.changes, {weekday: 'short', hour: '2-digit', minute: '2-digit', hour12: false}) : '';
   $('status').replaceChildren(el('span', {className: 'dot ' + (s.open ? 'on' : 'wait')}), s.open ? `Signals on until ${change}` : `Signals paused: ${(REASON[s.reason] || s.reason).toLowerCase()}. Back ${change}`);
-  const old = Math.round((Date.now() / 1000 - state.data_until) / 60);
-  $('notice').hidden = state.healthy;
-  $('notice').textContent = state.healthy ? '' : `Prices are ${old} minutes old, so new signals are on hold. ${state.error ? 'Delta could not be reached.' : 'Check the connection and the news calendar.'}`;
+  const old = Math.max(1, Math.round((clock() - state.data_until) / 60));
+  $('notice').hidden = state.healthy && !state.expired;
+  $('notice').textContent = state.expired ? 'The news calendar has ended, so there are no new signals. Update the app.' : state.healthy ? '' : `Prices are ${old} ${old === 1 ? 'minute' : 'minutes'} old, so new signals are on hold. ${state.error ? 'Delta could not be reached.' : 'Check the connection.'}`;
 }
 function drawEvents() { $('events').replaceChildren(...state.events.slice(0, 6).map(e => el('li', {}, el('span', {}, e.name), el('time', {}, e.kind === 'holiday' ? day(e.time + 43200) + ', closed' : when(e.time))))); }
 
@@ -94,7 +96,7 @@ function makeChart() {
   markers = L.createSeriesMarkers(series, []);
 }
 async function drawChart(force) {
-  const {symbol, tf} = ui, m = state.markets.find(x => x.symbol === symbol), key = `${symbol}|${tf}`;
+  const m = state.markets.find(x => x.symbol === ui.symbol) || state.markets[0], symbol = ui.symbol = m.symbol, {tf} = ui, key = `${symbol}|${tf}`;
   $('chart-title').textContent = `${m.name} · ${tf}`;
   const r = await fetch(`api/candles/${symbol}/${tf}`); if (!r.ok || key !== `${ui.symbol}|${ui.tf}`) return;
   const {bars, swings} = await r.json(); series.setData(bars.map(b => ({...b, time: b.time + IST})));
@@ -192,12 +194,15 @@ async function refresh() {
   try {
     const r = await fetch('api/state?rev=' + (state?.rev ?? '')), next = await r.json();
     if (next.loading) { $('notice').hidden = false; $('notice').textContent = next.error ? 'Delta could not be reached. Trying again.' : 'Loading price history from Delta. The first start takes about a minute.'; return setTimeout(refresh, 3000); }
-    if (!next.trades) next.trades = state.trades; const start = !state; state = next; if (!history3) history3 = await (await fetch('api/history')).json();
+    if (!history3) history3 = await (await fetch('api/history')).json();
+    if (next.now) ahead = Math.abs(Date.now() / 1000 - next.now) > 5 ? Date.now() / 1000 - next.now : 0;
+    if (!next.trades) next.trades = state.trades; const start = !started, more = state && next.markets.length !== state.markets.length; state = next;
     if (start) { ui.group = state.settings.mode; $('s-risk').value = state.settings.risk; $('s-rate').value = state.settings.rate; drawModes(); wire(); }
-    if (start) { makeChart(); controls(); $('s-symbol').replaceChildren(...state.markets.map(m => el('option', {value: m.symbol}, `${m.name} (${m.symbol})`))); $('sizer').oninput = size; $('s-symbol').onchange = () => suggest($('s-symbol').value); $('sizer').onsubmit = e => e.preventDefault(); suggest(ui.symbol); }
+    if (start && !chart) makeChart();
+    if (start || more) { controls(); $('s-symbol').replaceChildren(...state.markets.map(m => el('option', {value: m.symbol}, `${m.name} (${m.symbol})`))); $('sizer').oninput = size; $('s-symbol').onchange = () => suggest($('s-symbol').value); $('sizer').onsubmit = e => e.preventDefault(); suggest(ui.symbol); started = true; }
     drawStatus(); drawMarkets(); drawEvents(); drawAlerts();
     const key = state.rev + state.markets.map(m => JSON.stringify(m.steps)).join();
-    if (key !== seen) { seen = key; lists(); drawSignals(); drawPerf(); await drawChart(); }
+    if (key !== seen) { lists(); drawSignals(); drawPerf(); await drawChart(); seen = key; }
   } catch (e) { console.error(e); $('notice').hidden = false; $('notice').textContent = 'The app is not answering. Trying again.'; }
   setTimeout(refresh, 15000);
 }
@@ -208,10 +213,10 @@ function wire() {
   $('alert-test').onclick = async () => { $('alert-test').disabled = true; const r = await post('api/test-alert'), ok = r.ok && (await r.json()).sent; $('alert-state').textContent = ok ? 'Sent. Check Telegram.' : 'It could not be sent. Check the token and chat id.'; $('alert-test').disabled = false; };
 }
 async function quotes() {
-  if (state && !document.hidden) try { const r = await fetch('api/prices'); if (r.ok) { const q = await r.json(); if (q.time && Date.now() / 1000 - q.time < 60) { live = q; drawMarkets(); } } } catch {}
+  if (started && !document.hidden) try { const r = await fetch('api/prices'); if (r.ok) { const q = await r.json(); if (q.time && clock() - q.time < 60) { live = q; drawMarkets(); } } } catch {}
   setTimeout(quotes, 5000);
 }
-const tickClock = () => $('clock').textContent = when(Date.now() / 1000, {weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false});
+const tickClock = () => $('clock').textContent = when(clock(), {weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', hour12: false});
 tickClock(); setInterval(tickClock, 10000);
 let wait; addEventListener('resize', () => { clearTimeout(wait); wait = setTimeout(() => state && drawPerf(), 200); });
 setInterval(() => document.querySelectorAll('[data-close]').forEach(e => e.textContent = left(+e.dataset.close)), 1000);

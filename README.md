@@ -45,7 +45,14 @@ The phone does everything itself: it reads public prices from Delta, runs the ru
 
 Not every trade gets a warning first: on Delta in 2026, 73% of 1h trades and 85% of 4h trades did. The study is in `research/ready.py`.
 
-It keeps running when closed through a foreground service, exact alarms at each candle close, a restart after reboot, and a check every 15 minutes that brings it back. Android shows a small permanent note while it runs. Two things can still stop it: "Force stop" in Android settings, and phone makers' battery savers. The Settings screen lists what to allow.
+It keeps running when closed through a foreground service, exact alarms at each candle close, a restart after reboot, and a check every 15 minutes that brings it back. Android shows a small permanent note while it runs. After a restart it works before the phone is unlocked.
+
+- **Time** comes from Delta's replies, so a wrong clock on the phone or computer does not move or stop a signal.
+- **Gold does not depend on silver.** If silver prices fail, only silver goes on hold.
+- **The record does not change afterwards.** A skipped signal stays skipped. A trade keeps the stop and target it was announced with until one is hit, even if Delta corrects a candle later.
+- **Missed alerts are not hidden.** If a candle you were warned about gave a trade while the phone could not check, the app says so.
+
+The web version follows the same rules, except the last one. Two things can still stop it: "Force stop" in Android settings, and phone makers' battery savers. The Settings screen lists what to allow.
 
 Build it with JDK 17 or newer and the Android SDK (platform 35):
 

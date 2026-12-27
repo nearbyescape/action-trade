@@ -9,10 +9,10 @@ import java.io.File
 import java.io.InputStream
 import java.util.zip.GZIPInputStream
 
-fun calendar(): Calendar {
+fun calendar(until: String? = null): Calendar {
     val j = JSONObject(File(System.getProperty("calendar")!!).readText())
     fun l(k: String) = j.getJSONArray(k).list().map { it as String }
-    return Calendar(Dates(l("fed"), l("gdp_pce"), l("cpi"), l("jobs"), j.getString("exact_from").take(4).toInt(), j.getString("covered_until")))
+    return Calendar(Dates(l("fed"), l("gdp_pce"), l("cpi"), l("jobs"), j.getString("exact_from").take(4).toInt(), until ?: j.getString("covered_until")))
 }
 
 fun JSONArray.list(): List<Any> = (0 until length()).map { get(it) }

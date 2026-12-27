@@ -16,6 +16,7 @@ import android.net.ConnectivityManager
 import android.net.Network
 import android.os.Build
 import android.os.IBinder
+import android.os.SystemClock
 import android.util.Log
 
 /**
@@ -23,16 +24,21 @@ import android.util.Log
  * at every candle close even while it sleeps, and a job every 15 minutes that restarts both if the phone stopped them.
  */
 object Wake {
-    fun at(c: Context, time: Long) {
+    /** Counted on the phone's running time, so a change of the clock does not move it. */
+    fun after(c: Context, seconds: Long) {
+        val at = SystemClock.elapsedRealtime() + maxOf(seconds, 1) * 1000
         val m = c.getSystemService(AlarmManager::class.java)
         val p = PendingIntent.getBroadcast(c, 1, Intent(c, WakeReceiver::class.java), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
-        if (Build.VERSION.SDK_INT < 31 || m.canScheduleExactAlarms()) m.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, time * 1000, p)
-        else m.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, time * 1000, p)
+        if (Build.VERSION.SDK_INT < 31 || m.canScheduleExactAlarms()) m.setExactAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, at, p)
+        else m.setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, at, p)
     }
 
     fun start(c: Context): Boolean = try {
         c.startForegroundService(Intent(c, WatchService::class.java)); true
     } catch (e: IllegalStateException) { Log.w("ActionTrade", "service not allowed to start now", e); false }
+
+    /** From the open app. Started this way there is no time limit, so a slow phone that takes long to draw the screen is not a problem. */
+    fun startVisible(c: Context) { try { c.startService(Intent(c, WatchService::class.java)) } catch (_: IllegalStateException) { start(c) } }
 
     fun guard(c: Context) {
         val s = c.getSystemService(JobScheduler::class.java)
@@ -40,7 +46,7 @@ object Wake {
     }
 
     /** Start the service if Android allows it. If not, do this one check without it. */
-    fun run(c: Context, r: BroadcastReceiver) { guard(c); if (!start(c)) { val wait = r.goAsync(); c.engine.check { wait.finish() } } }
+    fun run(c: Context, r: BroadcastReceiver) { c.engine.hold(); guard(c); if (!start(c)) { val wait = r.goAsync(); c.engine.check { wait.finish() } } }
 }
 
 class WakeReceiver : BroadcastReceiver() { override fun onReceive(c: Context, i: Intent) = Wake.run(c, this) }
@@ -49,7 +55,7 @@ class BootReceiver : BroadcastReceiver() { override fun onReceive(c: Context, i:
 
 class GuardJob : JobService() {
     override fun onStartJob(p: JobParameters): Boolean {
-        if (Engine.now() < engine.nextCheck + 60 && WatchService.alive) return false
+        if (engine.now() < engine.nextCheck + 60 && WatchService.alive) return false
         engine.check { jobFinished(p, false) }; if (!WatchService.alive) Wake.start(this)
         return true
     }
@@ -70,16 +76,22 @@ class WatchService : Service() {
 
     override fun onStartCommand(i: Intent?, flags: Int, id: Int): Int {
         val n = Notifier.statusNote(this, engine.core, engine.nextCheck)
-        if (Build.VERSION.SDK_INT >= 34) startForeground(Notifier.STATUS, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE) else startForeground(Notifier.STATUS, n)
+        val allowed = try {  // first: Android closes the app if this comes late
+            if (Build.VERSION.SDK_INT >= 34) startForeground(Notifier.STATUS, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE) else startForeground(Notifier.STATUS, n)
+            true
+        } catch (e: IllegalStateException) {  // brought back by Android while it may not run like this. The check below still runs, and its alarm starts the service again.
+            Log.w("ActionTrade", "service may not run now", e); false
+        }
         Wake.guard(this); engine.check()
-        return START_STICKY
+        if (!allowed) { alive = false; stopSelf() }
+        return if (allowed) START_STICKY else START_NOT_STICKY
     }
 
     /** Swiped away from recent apps: some phones also kill the service, so ask to be woken straight away. */
-    override fun onTaskRemoved(i: Intent?) { Wake.at(this, Engine.now() + 5) }
+    override fun onTaskRemoved(i: Intent?) { Wake.after(this, 5) }
 
     override fun onDestroy() {
         alive = false; network?.let { getSystemService(ConnectivityManager::class.java).unregisterNetworkCallback(it) }
-        Wake.at(this, Engine.now() + 5); super.onDestroy()
+        Wake.after(this, 5); super.onDestroy()
     }
 }

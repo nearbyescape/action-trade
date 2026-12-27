@@ -10,7 +10,7 @@ import urllib.request
 import pandas as pd
 
 from . import calendars, strategy as st
-from .store import Store, get
+from .store import Store, clock, get
 
 log = logging.getLogger("action_trade")
 IST = "Asia/Kolkata"
@@ -34,7 +34,8 @@ class Service:
         self.store, self.fetch, self.view, self.error = Store(file), fetch, {}, None
         self.events = calendars.events()
         self.event_index = pd.DatetimeIndex([t for t, _ in self.events])
-        self.live_since = int(self.store.meta("live_since", int(time.time())))
+        self.live_since = self.store.meta("live_since")  # set at the first full check, when the true time is known
+        self.live_since = self.live_since and int(self.live_since)
         self.stop = threading.Event()
         self.computed = {}
         self.settings = {**DEFAULTS, **json.loads(self.store.meta("settings", "{}"))}
@@ -48,19 +49,22 @@ class Service:
         self.store.sync(f"FUNDING:{symbol}", "1h", m["listed"] - 3600, self.fetch)
 
     def ticker(self, symbol):
-        t = self.fetch(f"tickers/{symbol}"); q = t.get("quotes") or {}
+        """The latest price, or None when Delta does not give one."""
+        try:
+            t = self.fetch(f"tickers/{symbol}"); q = t.get("quotes") or {}; float(t["close"])
+        except Exception as e:
+            log.warning("no latest price for %s: %s", symbol, e); return None
         return dict(price=num(t.get("close")), bid=num(q.get("best_bid")), ask=num(q.get("best_ask")), change=num(t.get("ltp_change_24h"), 2))
 
     def prices(self):
         """Latest prices, asked for at most every 4 seconds however many screens are open."""
         if time.time() - self.quoted > 4 and self.quote_lock.acquire(blocking=False):
             try:
-                self.quotes = {s: self.ticker(s) for s in MARKETS}; self.quoted = time.time()
-            except Exception as e:
-                log.warning("price refresh failed: %s", e)
+                new = {s: q for s in MARKETS if (q := self.ticker(s))}
+                if new: self.quotes, self.quoted = new, time.time()
             finally:
                 self.quote_lock.release()
-        return dict(time=int(self.quoted), prices=self.quotes)
+        return dict(time=int(self.quoted + clock() - time.time()), prices=self.quotes)
 
     def change_settings(self, new):
         s = {**self.settings, **{k: v for k, v in new.items() if k in DEFAULTS}}
@@ -84,7 +88,7 @@ class Service:
             t = st.simulate(base, path, tf, m["cost"], self.event_index, funding, m["funding"], now=now, second=tf in m["second"])
             frames[tf] = st.resample(base, tf, now)
             trades += [self.row(symbol, tf, x) for x in t.to_dict("records")]
-        return dict(now=now, trades=trades, frames=frames, plan=self.plan(symbol, frames, trades, now))
+        return dict(now=now, trades=trades, frames=frames, path=path, funding=funding, plan=self.plan(symbol, frames, trades, now))
 
     def row(self, symbol, tf, x):
         return dict(id=f"{symbol}|{tf}|{secs(x['signal_time'])}", symbol=symbol, metal=MARKETS[symbol]["name"], tf=tf, core=tf in MARKETS[symbol]["core"],
@@ -123,26 +127,36 @@ class Service:
         return dict(open=reason[0] is None, reason=name, changes=secs(hours[change]) if change is not None else None)
 
     # ----- paper log and alerts -----
-    def record(self, trades, wall, held=False):
-        """Freeze a signal's side, stop and target when first seen; only its outcome may change afterwards.
-        Returns signals still to be alerted. While held (old prices or calendar), nothing new is logged."""
-        due = []
-        for t in trades:
-            if t["signal"] < self.live_since: t["source"] = "backtest"; continue
-            seen = self.store.signal(t["id"])
-            if seen is None and held: t["source"] = "missed"; continue
-            if seen is None:
-                on_time = wall - t["signal"] <= ON_TIME
-                self.store.save_signal(t["id"], int(wall), on_time, t)
+    def record(self, symbol, found, wall, held=False):
+        """The paper record of one market: its rows, and those still to be alerted.
+        What was decided when a signal was first seen stays: a skipped signal stays skipped, and a trade keeps its stop and target and is
+        followed to its end, even if Delta corrects a candle afterwards. While held (old prices or calendar), nothing new is logged."""
+        known, rows, due = self.store.signals(symbol), [], []
+        now = {t["id"]: dict(t) for t in found["trades"]}
+        for key in [*now, *(k for k, s in known.items() if k not in now and s["body"]["result"] != "skipped")]:
+            new, seen = now.get(key), known.get(key)
+            if not seen and (new["signal"] < self.live_since or held):
+                rows.append({**new, "source": "backtest" if new["signal"] < self.live_since else "missed"}); continue
+            if not seen: t, on_time = new, -120 <= wall - new["signal"] <= ON_TIME and not new["exit_time"]
             else:
-                on_time, old = seen["on_time"], seen["body"]
-                if old["result"] not in ("pending", "skipped"): t.update({k: old[k] for k in ("side", "entry", "stop", "target", "time")})
-                if old != t and old["result"] != "skipped": self.store.save_signal(t["id"], seen["first_seen"], on_time, t)
-            t["source"] = "live" if on_time else "missed"
+                t, on_time, was = seen["body"], seen["on_time"], seen["body"]["result"]
+                if was == "pending" and new and new["result"] != "skipped": t = new
+                elif was in ("pending", "open"): t = self.follow(symbol, t, found)
+            if not seen or t["result"] != was: self.store.save_signal(key, int(wall), on_time, t)
             alerted = seen["alerted"] if seen else 0
+            t = {**t, "source": "live" if on_time else "missed"}; rows.append(t)
             if on_time and not alerted and not held and t["result"] in ("pending", "open") and wall - t["signal"] <= ON_TIME: due.append(t)
             if alerted == 1 and t["result"] in ("win", "loss") and wall - t["exit_time"] < 86400: due.append(t)
-        return due
+        return rows, due
+
+    def follow(self, symbol, t, found):
+        """Where a saved trade stands now, by the stop and target it was announced with."""
+        m, path = MARKETS[symbol], found["path"]
+        a = path.index.searchsorted(pd.Timestamp(t["time"], unit="s", tz="UTC"))
+        if a >= len(path): return t
+        end = st.follow(path, a, 1 if t["side"] == "BUY" else -1, t["entry"], t["stop"], t["target"], abs(t["entry"] - t["stop"]), m["cost"], found["funding"], m["funding"])
+        if end is None: return {**t, "result": "open"}
+        return {**t, "result": end["result"], "exit_time": secs(path.index[end["at"]]), "exit": num(end["exit"]), "R": num(end["net_R"], 3)}
 
     def send(self, text):
         token, chat = os.getenv("TELEGRAM_TOKEN"), os.getenv("TELEGRAM_CHAT")
@@ -179,25 +193,36 @@ class Service:
 
     # ----- loop -----
     def tick(self, wall=None):
-        wall = wall or time.time()
-        for symbol in MARKETS:
-            self.update(symbol)
-            key = (self.store.last(f"{symbol}_1m"), self.store.last(f"{symbol}_30m"))
-            if self.computed.get(symbol, (None,))[0] != key: self.computed[symbol] = (key, self.analyse(symbol))
-        result = {s: c[1] for s, c in self.computed.items()}
-        now = min(r["now"] for r in result.values())
-        held = wall - now.timestamp() > STALE or pd.Timestamp(wall, unit="s", tz="UTC") > calendars.coverage_end()
-        trades = [dict(t) for r in result.values() for t in r["trades"]]
-        due = self.record(trades, wall, held)
-        clock = pd.Timestamp(wall, unit="s", tz="UTC")
-        ahead = [dict(time=secs(t), name=n, kind="news") for t, n in self.events if clock <= t <= clock + pd.Timedelta("45D")]
+        """One full check. A problem with silver, which is only a test market, never stops gold."""
+        rows, due = [], []
+        expired = lambda: pd.Timestamp(wall, unit="s", tz="UTC") > calendars.coverage_end()
+        stale = lambda symbol: wall - self.computed[symbol][1]["now"].timestamp() > STALE
+        given = wall; wall = given or clock()
+        for symbol, m in MARKETS.items():
+            try:
+                self.update(symbol)
+                wall = given or clock()  # the first reply corrects a wrong clock
+                key = (self.store.last(f"{symbol}_1m"), self.store.last(f"{symbol}_30m"))
+                if self.computed.get(symbol, (None,))[0] != key: self.computed[symbol] = (key, self.analyse(symbol))
+                if self.live_since is None: self.live_since = int(self.store.meta("live_since", int(wall)))
+                new, tell = self.record(symbol, self.computed[symbol][1], wall, stale(symbol) or expired())
+                rows += new; due += tell
+            except Exception:
+                if m["core"]: raise
+                log.exception("%s failed", symbol)
+                rows += [t for t in self.view.get("trades", []) if t["symbol"] == symbol]
+        ready = [s for s in MARKETS if s in self.computed]; main = [s for s in ready if MARKETS[s]["core"]]
+        now = pd.Timestamp(wall, unit="s", tz="UTC")
+        ahead = [dict(time=secs(t), name=n, kind="news") for t, n in self.events if now <= t <= now + pd.Timedelta("45D")]
         ahead += [dict(time=secs(pd.Timestamp(d, tz=st.NEW_YORK)), name=n, kind="holiday") for d, n in st.HOLIDAY_NAMES.items()
-                  if clock - pd.Timedelta("1D") <= pd.Timestamp(d, tz=st.NEW_YORK) <= clock + pd.Timedelta("45D")]
-        trades.sort(key=lambda t: -t["signal"])
-        self.view = dict(rev=f"{abs(hash(json.dumps(trades))):x}", settings=self.settings, updated=int(wall), data_until=secs(now), healthy=not held, live_since=self.live_since, status=self.market_status(clock),
+                  if now - pd.Timedelta("1D") <= pd.Timestamp(d, tz=st.NEW_YORK) <= now + pd.Timedelta("45D")]
+        rows.sort(key=lambda t: -t["signal"])
+        price = lambda s: self.ticker(s) or dict(price=num(self.computed[s][1]["path"]["close"].iloc[-1]), change=None)
+        self.view = dict(rev=f"{abs(hash(json.dumps(rows))):x}", settings=self.settings, updated=int(wall), data_until=min(secs(self.computed[s][1]["now"]) for s in main),
+                         healthy=not any(stale(s) for s in main), expired=bool(expired()), live_since=self.live_since, status=self.market_status(now),
                          calendar_until=calendars.DATA["covered_until"], alerts=bool(os.getenv("TELEGRAM_TOKEN") and os.getenv("TELEGRAM_CHAT")),
-                         markets=[dict(symbol=s, name=m["name"], contract=m["contract"], unit=m["unit"], **self.ticker(s), **result[s]["plan"]) for s, m in MARKETS.items()],
-                         events=sorted(ahead, key=lambda e: e["time"]), trades=trades)
+                         markets=[dict(symbol=s, name=MARKETS[s]["name"], contract=MARKETS[s]["contract"], unit=MARKETS[s]["unit"], stale=bool(stale(s)), **price(s), **self.computed[s][1]["plan"]) for s in ready],
+                         events=sorted(ahead, key=lambda e: e["time"]), trades=rows)
         for t in due: self.alert(t)
 
     def candles(self, symbol, tf, count=500):
@@ -211,5 +236,5 @@ class Service:
             except Exception as e:
                 self.error = f"{type(e).__name__}: {e}"; log.exception("update failed")
                 if self.view: self.view = {**self.view, "healthy": False}
-            self.watch(time.time())
-            self.stop.wait(15 - time.time() % 15 + 3)  # a few seconds after each quarter minute, so new candles are ready
+            self.watch(clock())
+            self.stop.wait(15 - clock() % 15 + 3)  # a few seconds after each quarter minute, so new candles are ready

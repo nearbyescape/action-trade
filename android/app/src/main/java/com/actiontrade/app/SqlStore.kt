@@ -3,12 +3,21 @@ package com.actiontrade.app
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
+import android.os.UserManager
 import com.actiontrade.app.engine.Bars
 import com.actiontrade.app.engine.Seen
 import com.actiontrade.app.engine.Store
 import org.json.JSONObject
 
-class SqlStore(c: Context) : SQLiteOpenHelper(c, "market.db", null, 1), Store {
+/** Kept where the app can read it straight after a restart, before the phone is unlocked. It holds prices and paper trades, nothing private. */
+class SqlStore(c: Context) : SQLiteOpenHelper(place(c), NAME, null, 1), Store {
+    private companion object {
+        const val NAME = "market.db"
+        fun place(c: Context): Context = c.createDeviceProtectedStorageContext().also { d ->
+            if (!d.getDatabasePath(NAME).exists() && c.getSystemService(UserManager::class.java).isUserUnlocked && c.getDatabasePath(NAME).exists()) d.moveDatabaseFrom(c, NAME)  // from version 1.0
+        }
+    }
+
     init { setWriteAheadLoggingEnabled(true) }
 
     override fun onCreate(db: SQLiteDatabase) {
@@ -39,7 +48,11 @@ class SqlStore(c: Context) : SQLiteOpenHelper(c, "market.db", null, 1), Store {
 
     override fun prune(series: String, before: Long) { writableDatabase.delete("candles", "series=? AND time<?", arrayOf(series, "$before")) }
 
-    override fun signal(id: String): Seen? = readableDatabase.rawQuery("SELECT first_seen, on_time, alerted, body FROM signals WHERE id=?", arrayOf(id)).use { if (it.moveToFirst()) Seen(it.getLong(0), it.getInt(1) == 1, it.getInt(2), JSONObject(it.getString(3))) else null }
+    override fun cut(series: String, after: Long) { writableDatabase.delete("candles", "series=? AND time>?", arrayOf(series, "$after")) }
+
+    override fun signals(symbol: String): Map<String, Seen> = readableDatabase.rawQuery("SELECT id, first_seen, on_time, alerted, body FROM signals WHERE id LIKE ?", arrayOf("$symbol|%")).use { q ->
+        val out = HashMap<String, Seen>(); while (q.moveToNext()) out[q.getString(0)] = Seen(q.getLong(1), q.getInt(2) == 1, q.getInt(3), JSONObject(q.getString(4))); out
+    }
 
     override fun save(id: String, firstSeen: Long, onTime: Boolean, body: JSONObject, alerted: Int) {
         val db = writableDatabase

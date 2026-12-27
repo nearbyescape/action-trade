@@ -89,6 +89,21 @@ object Strategy {
         return out
     }
 
+    class Exit(val result: String, val at: Int, val price: Double, val r: Double)
+
+    /** How a trade entered at candle [a] of [path] ended, or null while it is still open. */
+    fun follow(path: Bars, a: Int, side: Int, entry: Double, stop: Double, target: Double, risk: Double, cost: Double, funding: Bars?, flatFunding: Double): Exit? {
+        val h = path.high; val l = path.low; var j = a
+        while (j < path.size && !(if (side > 0) l[j] <= stop || h[j] >= target else h[j] >= stop || l[j] <= target)) j++
+        if (j >= path.size) return null
+        val lost = if (side > 0) l[j] <= stop else h[j] >= stop  // stop first if both fall in one candle
+        val exit = if (!lost) target else if (side > 0) min(path.open[j], stop) else max(path.open[j], stop)
+        val hours = (path.time[j] - path.time[a]) / 3600.0
+        var rate = flatFunding
+        if (funding != null) { val x = lower(funding.time, path.time[a]); val y = upper(funding.time, path.time[j]); var sum = 0.0; for (k in x until y) sum += funding.close[k]; rate = if (y > x) sum / (y - x) else 0.0 }
+        return Exit(if (lost) "loss" else "win", j, exit, (side * (exit - entry) - entry * (2 * cost + side * rate * 100 * hours / 8) / 1e4) / risk)
+    }
+
     /**
      * Every signal in the trend direction, in order, with what happened to it.
      * [base] forms signals, [path] fills entries and exits. [second] also takes one more signal while a trade is open.
@@ -96,7 +111,7 @@ object Strategy {
     fun simulate(base: Bars, path: Bars, tf: String, cost: Double, cal: Calendar, funding: Bars?, flatFunding: Double, now: Long, second: Boolean): List<Trade> {
         val sec = SECONDS.getValue(tf); val d = resample(base, tf, now); val s = structure(d)
         val higher = HIGHER.getValue(tf).map { k -> val x = resample(base, k, now); Triple(x.time, SECONDS.getValue(k), structure(x).trend) }
-        val o = path.open; val h = path.high; val l = path.low; val n = path.size; val out = ArrayList<Trade>()
+        val o = path.open; val n = path.size; val out = ArrayList<Trade>()
         val busy = intArrayOf(-1, -1)  // where the main and the extra trade end
         for (b in s.breaks) {
             val close = d.time[b.i] + sec; val side = b.side
@@ -114,16 +129,9 @@ object Strategy {
             val row = Trade(tf, close, if (pending) close else path.time[a], side, entry, stop, target, risk / entry * 100, if (reason != null) "skipped" else "pending", reason ?: "", extra = extra)
             if (reason != null || pending) { out += row; continue }
             val slot = if (extra) 1 else 0
-            var j = a
-            while (j < n && !(if (side > 0) l[j] <= stop || h[j] >= target else h[j] >= stop || l[j] <= target)) j++
-            if (j >= n) { out += row.copy(result = "open"); busy[slot] = n; continue }
-            val lost = if (side > 0) l[j] <= stop else h[j] >= stop  // stop first if both fall in one candle
-            val exit = if (!lost) target else if (side > 0) min(o[j], stop) else max(o[j], stop)
-            val hours = (path.time[j] - path.time[a]) / 3600.0
-            var rate = flatFunding
-            if (funding != null) { val x = lower(funding.time, path.time[a]); val y = upper(funding.time, path.time[j]); var sum = 0.0; for (k in x until y) sum += funding.close[k]; rate = if (y > x) sum / (y - x) else 0.0 }
-            val net = (side * (exit - entry) - entry * (2 * cost + side * rate * 100 * hours / 8) / 1e4) / risk
-            out += row.copy(result = if (lost) "loss" else "win", exitTime = path.time[j], exit = exit, r = net); busy[slot] = j
+            val e = follow(path, a, side, entry, stop, target, risk, cost, funding, flatFunding)
+            if (e == null) { out += row.copy(result = "open"); busy[slot] = n; continue }
+            out += row.copy(result = e.result, exitTime = path.time[e.at], exit = e.price, r = e.r); busy[slot] = e.at
         }
         return out
     }

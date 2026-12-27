@@ -9,6 +9,7 @@ import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
+import android.media.AudioManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -16,6 +17,7 @@ import android.os.Handler
 import android.os.Looper
 import android.os.PowerManager
 import android.provider.Settings
+import android.util.Log
 import android.view.Gravity
 import android.view.ViewGroup
 import android.view.WindowInsets
@@ -29,11 +31,11 @@ import android.widget.TextView
 import org.json.JSONObject
 import java.io.ByteArrayInputStream
 import java.io.File
-import java.io.IOException
+import java.io.FileNotFoundException
 
 /** Shows the screens. They are part of the app: nothing is loaded from the internet, and prices come from the engine. */
 class MainActivity : Activity() {
-    private lateinit var web: WebView
+    private var web: WebView? = null
     private val main = Handler(Looper.getMainLooper())
     private var ready = false
     private var shown = false
@@ -42,19 +44,20 @@ class MainActivity : Activity() {
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(saved: Bundle?) {
         super.onCreate(saved)
-        web = WebView(this).apply {
+        Wake.startVisible(this)  // first, so that the watching never depends on the screen
+        val page = try { WebView(this) } catch (e: Exception) { Log.w("ActionTrade", "no web view", e); noScreen(); null }  // switched off, or being updated
+        web = page?.apply {
             setBackgroundColor(getColor(R.color.page)); settings.javaScriptEnabled = true; settings.domStorageEnabled = true
             settings.allowFileAccess = false; settings.allowContentAccess = false; overScrollMode = WebView.OVER_SCROLL_NEVER; isVerticalScrollBarEnabled = false
             webViewClient = Client(); addJavascriptInterface(Bridge(), "Phone")
         }
         WebView.setWebContentsDebuggingEnabled(BuildConfig.REPLAY)
-        web.setOnApplyWindowInsetsListener { v, i ->
+        page?.setOnApplyWindowInsetsListener { v, i ->
             if (Build.VERSION.SDK_INT >= 30) i.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout() or WindowInsets.Type.ime()).let { (v.layoutParams as ViewGroup.MarginLayoutParams).setMargins(it.left, it.top, it.right, it.bottom); v.requestLayout() }
             i
         }
         if (Build.VERSION.SDK_INT >= 30) window.setDecorFitsSystemWindows(false)
-        setContentView(web); web.loadUrl(HOME)
-        Wake.start(this)
+        if (page != null) { setContentView(page); page.loadUrl(HOME) }
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
         else askBattery()
     }
@@ -65,14 +68,16 @@ class MainActivity : Activity() {
     private fun askBattery() { if (!unrestricted() && engine.store.meta("asked_battery") == null) { engine.store.setMeta("asked_battery", "1"); fix("battery") } }
 
     override fun onNewIntent(i: Intent) { super.onNewIntent(i); intent = i; openTarget() }
-    override fun onResume() { super.onResume(); shown = true; web.onResume(); if (!WatchService.alive) Wake.start(this); main.post(refresh); tell("health()") }
-    override fun onPause() { super.onPause(); shown = false; main.removeCallbacks(refresh); web.onPause() }
-    override fun onDestroy() { super.onDestroy(); web.destroy() }
+    override fun onResume() { super.onResume(); shown = true; web?.onResume(); if (!WatchService.alive) Wake.startVisible(this); main.post(refresh); tell("health()") }
+    override fun onPause() { super.onPause(); shown = false; main.removeCallbacks(refresh); web?.onPause() }
+    override fun onDestroy() { super.onDestroy(); web?.destroy(); web = null }
 
     @Deprecated("Needed below Android 13 and still honoured above it")
-    override fun onBackPressed() { web.evaluateJavascript("window.back ? back() : false") { if (it != "true") moveTaskToBack(true) } }
+    override fun onBackPressed() { web?.evaluateJavascript("window.back ? back() : false") { if (it != "true") moveTaskToBack(true) } ?: moveTaskToBack(true) }
 
-    private fun tell(js: String) { if (ready) web.evaluateJavascript("window.${js.substringBefore('(')} && $js", null) }
+    private fun noScreen() = setContentView(TextView(this).apply { text = getString(R.string.no_screen); textSize = 17f; setTextColor(Color.WHITE); gravity = Gravity.CENTER; setPadding(64, 64, 64, 64) })
+
+    private fun tell(js: String) { if (ready) web?.evaluateJavascript("window.${js.substringBefore('(')} && $js", null) }
     private fun openTarget() { val s = intent.getStringExtra("symbol") ?: return; val tf = intent.getStringExtra("tf") ?: return; if (ready) { intent.removeExtra("symbol"); tell("openSignal(${JSONObject.quote(s)}, ${JSONObject.quote(tf)})") } }
 
     private fun unrestricted() = getSystemService(PowerManager::class.java).isIgnoringBatteryOptimizations(packageName)
@@ -84,6 +89,7 @@ class MainActivity : Activity() {
     @SuppressLint("BatteryLife")  // the app has to run all day, and is installed directly rather than from a store
     private fun fix(what: String) = when (what) {
         "battery" -> go(Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName")), Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS), details)
+        "sound" -> go(Intent(Settings.ACTION_SOUND_SETTINGS), Intent(Settings.ACTION_SETTINGS))
         "exact" -> if (Build.VERSION.SDK_INT >= 31) go(Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:$packageName")), details) else Unit
         "notifications" -> if (Build.VERSION.SDK_INT >= 33 && shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS)) requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1) else go(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName), details)
         Notifier.READY, Notifier.TRADE -> go(Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, packageName).putExtra(Settings.EXTRA_CHANNEL_ID, what), details)
@@ -104,9 +110,11 @@ class MainActivity : Activity() {
         @JavascriptInterface fun health(): String {
             val n = getSystemService(NotificationManager::class.java)
             fun on(id: String) = n.areNotificationsEnabled() && (n.getNotificationChannel(id)?.importance ?: 0) >= NotificationManager.IMPORTANCE_DEFAULT
-            return JSONObject().put("notifications", n.areNotificationsEnabled()).put("ready", on(Notifier.READY)).put("trade", on(Notifier.TRADE)).put("battery", unrestricted()).put("exact", exact()).put("service", WatchService.alive)
+            return JSONObject().put("notifications", n.areNotificationsEnabled()).put("ready", on(Notifier.READY)).put("trade", on(Notifier.TRADE)).put("battery", unrestricted()).put("exact", exact()).put("sound", audible(n)).put("service", WatchService.alive)
                 .put("maker", Build.MANUFACTURER.replaceFirstChar { it.uppercase() }).put("picky", Build.MANUFACTURER.lowercase() in PICKY).put("checked", engine.core.lastCheck).put("next", engine.nextCheck).put("error", engine.core.error ?: JSONObject.NULL).put("version", BuildConfig.VERSION_NAME).toString()
         }
+
+        private fun audible(n: NotificationManager) = n.currentInterruptionFilter in listOf(NotificationManager.INTERRUPTION_FILTER_ALL, NotificationManager.INTERRUPTION_FILTER_UNKNOWN) && getSystemService(AudioManager::class.java).getStreamVolume(AudioManager.STREAM_NOTIFICATION) > 0
 
         @JavascriptInterface fun fix(what: String) = main.post { this@MainActivity.fix(what) }.let { }
 
@@ -120,12 +128,12 @@ class MainActivity : Activity() {
     private inner class Client : WebViewClient() {
         /** Android may take the screen's memory back. Without this the whole app, and so the watching, would stop with it. */
         override fun onRenderProcessGone(v: WebView, d: RenderProcessGoneDetail): Boolean {
-            ready = false; (v.parent as? ViewGroup)?.removeView(v)
+            ready = false; web = null; (v.parent as? ViewGroup)?.removeView(v); v.destroy()
             val now = System.currentTimeMillis(); failed.removeAll { now - it > 300_000 }; failed += now
             when {
                 !shown -> finish()
                 failed.size < 3 -> recreate()
-                else -> setContentView(TextView(this@MainActivity).apply { text = getString(R.string.no_screen); textSize = 17f; setTextColor(Color.WHITE); gravity = Gravity.CENTER; setPadding(64, 64, 64, 64) })
+                else -> noScreen()
             }
             return true
         }
@@ -139,19 +147,17 @@ class MainActivity : Activity() {
             return try {
                 when {
                     path == "api/state" -> state(r.url.getQueryParameter("rev"))
-                    path == "api/prices" -> answer(200, JSON, engine.core.prices(Engine.now()).toString())
+                    path == "api/prices" -> answer(200, JSON, engine.core.prices(engine.now()).toString())
                     path == "api/history" -> answer(200, JSON, engine.history)
                     path.startsWith("api/candles/") -> path.split('/').let { p -> engine.core.candles(p.getOrElse(2) { "" }, p.getOrElse(3) { "" }) }?.let { answer(200, JSON, it.toString()) } ?: answer(404, JSON, "{}")
                     else -> WebResourceResponse(TYPES[path.substringAfterLast('.')] ?: "text/html", "utf-8", 200, "OK", mapOf("Cache-Control" to "no-cache"), assets.open("www/" + path.ifEmpty { "index.html" }))
                 }
-            } catch (_: IOException) { answer(503, JSON, "{}") }
+            } catch (_: FileNotFoundException) { answer(404, "text/plain", "") } catch (_: Exception) { answer(503, JSON, "{}") }  // an error here would close the whole app
         }
 
         private fun state(rev: String?): WebResourceResponse {
-            val view = engine.core.view ?: return answer(503, JSON, JSONObject().put("loading", true).put("error", engine.core.error ?: JSONObject.NULL).toString())
-            val same = rev == view.getString("rev"); val out = JSONObject()
-            for (k in view.keys()) if (!(same && k == "trades")) out.put(k, view.get(k))
-            return answer(200, JSON, out.put("settings", engine.core.settings).put("error", engine.core.error ?: JSONObject.NULL).toString())
+            val s = engine.core.state(rev, engine.now()) ?: return answer(503, JSON, JSONObject().put("loading", true).put("error", engine.core.error ?: JSONObject.NULL).toString())
+            return answer(200, JSON, s.toString())
         }
 
         private fun answer(code: Int, type: String, body: String) = WebResourceResponse(type, "utf-8", code, if (code == 200) "OK" else "Error", mapOf("Cache-Control" to "no-store"), ByteArrayInputStream(body.toByteArray()))

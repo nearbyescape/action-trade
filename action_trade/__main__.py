@@ -15,6 +15,7 @@ from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 
 from .service import MARKETS, TIMEFRAMES, Service
+from .store import clock
 
 WEB = pathlib.Path(__file__).with_name("web")
 
@@ -46,7 +47,7 @@ def create_app(service, password=None, start=True):
     def state(rev: str = ""):
         view = service.view
         if not view: return JSONResponse(dict(loading=True, error=service.error), 503)
-        view = {**view, "settings": service.settings, "error": service.error}
+        view = {**view, "settings": service.settings, "error": service.error, "now": int(clock())}
         if rev == view["rev"]: view.pop("trades")  # the page already has them
         return view
 
@@ -72,7 +73,7 @@ def create_app(service, password=None, start=True):
 
     @app.get("/health")
     def health():
-        ok = bool(service.view.get("healthy")) and not service.error
+        ok = bool(service.view.get("healthy")) and not service.view.get("expired") and not service.error
         return JSONResponse(dict(ok=ok, data_until=service.view.get("data_until")), 200 if ok else 503)
 
     app.mount("/", StaticFiles(directory=WEB, html=True))
