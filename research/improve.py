@@ -5,7 +5,7 @@ import backtest as B
 
 BASE = dict(cost_cap=None, close_loc=None, impulse=False, max_risk=4.0, min_risk=0.3, max_ext=None, max_leg=None,
             hours=None, squeeze=None, agree=False, entry="market", breakeven=False, stop="swing",
-            trend60=False, day_level=False, week_level=False, month_level=False, vol_up=False, weekly=False)
+            trend60=False, day_level=False, week_level=False, month_level=False, vol_up=False, weekly=False, stack=1)  # stack = trades allowed open at once
 VARIANTS = {
     "baseline": {},
     "F1 cost under 10% of risk": dict(cost_cap=0.10),
@@ -84,10 +84,11 @@ def run(p, path, blocked, cost, funding, **kw):
     v = {**BASE, **kw}
     o, h, l = (path[k].values for k in ("open", "high", "low")); n = len(o)
     start = path.index.searchsorted(p["close"]); step = (path.index[1] - path.index[0]).total_seconds()
-    wait = int(6 * p["sec"] / step); busy, out = -1, []
+    wait = int(6 * p["sec"] / step); busy, out = [], []
     for x in p["sig"]:
         a, s, R = start[x["i"]], x["s"], x["atr"]
-        if a >= n or a <= busy: continue
+        busy = [b for b in busy if b >= a]
+        if a >= n or len(busy) >= v["stack"]: continue
         if v["close_loc"] and x["loc"] < v["close_loc"]: continue
         if v["impulse"] and not (x["body"] >= 0.5 and x["rng"] >= 1): continue
         if v["max_ext"] and x["ext"] > v["max_ext"]: continue
@@ -120,12 +121,12 @@ def run(p, path, blocked, cost, funding, **kw):
                 m = k + 1 + int(back.argmax()) if back.any() else None
                 if m is not None and (j is None or m <= j):
                     f = s * funding * 100 * (m * step / 3600) / 8
-                    out.append((path.index[a], s, "flat", -entry * (2 * cost + f) / 1e4 / risk)); busy = a + m; continue
-        if j is None: break
+                    out.append((path.index[a], s, "flat", -entry * (2 * cost + f) / 1e4 / risk)); busy.append(a + m); continue
+        if j is None: busy.append(n); continue  # still open at the end of the data
         b = a + j; lost = bool(hs[j]); ex = (min(o[b], stop) if s > 0 else max(o[b], stop)) if lost else target
         if lost and j == 0 and v["entry"] == "pullback": ex = stop
         f = s * funding * 100 * (j * step / 3600) / 8
-        out.append((path.index[a], s, "loss" if lost else "win", (s * (ex - entry) - entry * (2 * cost + f) / 1e4) / risk)); busy = b
+        out.append((path.index[a], s, "loss" if lost else "win", (s * (ex - entry) - entry * (2 * cost + f) / 1e4) / risk)); busy.append(b)
     return pd.DataFrame(out, columns=["time", "side", "result", "net_R"])
 
 

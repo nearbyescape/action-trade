@@ -96,6 +96,24 @@ On Delta's own 1-minute prices since launch (1h + 4h):
 
 **Improvements that were tried and rejected.** Twenty filters were tested on gold before August 2024 and on seven other markets. The best combination (first two breaks of a move, London and New York hours, weekly trend) lifted that gold data from 0.00R to +0.28R per trade, then failed on unseen data: gold did not improve and silver got much worse. It is not used. Details: `research/results/improvement_tests.csv`.
 
+**Indicators that were tested and rejected.** Twelve filters and eight extra entries were tested at textbook settings, chosen on gold before August 2024 plus seven other markets, then judged on later data.
+
+- Filters: EMA 200, EMA 50/200, ADX (20 and 25), RSI (two ways), MACD, Supertrend, Bollinger squeeze, volume, weekly VWAP, dollar index. Only the squeeze and ADX above 25 passed the first stage. Neither beat the current rule on unseen gold or silver.
+- Extra entries: EMA 20 and EMA 50 pullbacks, RSI pullback, MACD cross, Supertrend flip, Bollinger reclaim, Donchian breakout, VWAP reclaim. None passed the first stage.
+- **Do not add Bollinger reclaim.** It looks excellent on PAXG over three years (+106R when combined) but lost 12.5R by itself on COMEX gold since August 2024, and lost heavily on the other markets.
+
+Details: `research/results/indicator_tests.csv`.
+
+**More trades: allowing two open trades per timeframe.** The rule normally ignores new signals while a trade is open. Allowing a second one, on gold over three years:
+
+| Open at once | Trades | Per month | Win rate | Total | Worst dip |
+|---|---|---|---|---|---|
+| 1 (default) | 215 | 6.0 | 46% | +72.3R | 10.2R |
+| 2 | 308 | 8.6 | 46% | +103.0R | 16.3R |
+| 3 | 341 | 9.5 | 46% | +110.2R | 17.4R |
+
+This is more risk, not a better edge: profit per unit of worst dip falls from 7.1 to 6.3. It did not help before August 2024 (+9.1R against +13.2R), and it hurt COMEX silver. Keep 1 as the default and track 2 in paper trading, for gold only.
+
 Why this is not proof:
 
 - Many ideas were tried, so some of the improvement may be luck.
@@ -105,7 +123,7 @@ Why this is not proof:
 - 30m gained 0.09R per trade with a 20R dip, and lost money before August 2024. It stays chart-only.
 - Exclusions stop new entries only. Open trades still run through weekends and news.
 
-Full Delta trade list: `research/results/delta_trades_1to2.csv`. To reproduce, run the `fetch_*.py` scripts, then `three_years.py` and `backtest.py`, all in `research/`.
+Full Delta trade list: `research/results/delta_trades_1to2.csv`. To reproduce, run the `fetch_*.py` scripts, then `three_years.py`, `backtest.py`, `indicators.py` and `stack.py`, all in `research/`.
 
 Published research points the same way. Park and Irwin found technical rules generally unprofitable in US futures after correcting for data snooping. An intraday study found profitable rules for gold but not for silver.
 
