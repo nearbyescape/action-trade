@@ -107,6 +107,12 @@ class CoreTest {
         val q = Phone(started = t.signal - 86400); assertTrue(q.core.active); assertTrue(q.at(t.signal + 5).any { it is TradeAlert && it.trade.extra })
     }
 
+    @Test fun aClockSetBackDoesNotCreateLiveSignals() {
+        val t = taken[4]; val p = Phone(started = t.signal - 86400); p.feed.now = t.signal + 3600  // prices already run past the wrong clock
+        val got = p.core.tick(t.signal - 3 * 3600)
+        assertTrue(got.none { it is TradeAlert }); p.core.view!!.getJSONArray("trades").list().map { it as JSONObject }.filter { it.getLong("signal") > t.signal - 3 * 3600 + 120 }.forEach { assertEquals("missed", it.getString("source")) }
+    }
+
     @Test fun settingsAreCheckedAndKept() {
         val p = Phone(); for (bad in listOf(JSONObject().put("mode", "all in"), JSONObject().put("risk", -1), JSONObject().put("rate", 0))) assertThrows(IllegalArgumentException::class.java) { p.core.changeSettings(bad) }
         p.core.changeSettings(JSONObject().put("risk", 2500).put("other", 1)); val s = Core(p.store, p.feed, cal, 0).settings; assertEquals(2500.0, s.getDouble("risk"), 0.0); assertFalse(s.has("other"))

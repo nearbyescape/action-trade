@@ -8,6 +8,7 @@ import android.app.NotificationManager
 import android.content.ComponentName
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Color
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -15,6 +16,7 @@ import android.os.Handler
 import android.os.Looper
 import android.os.PowerManager
 import android.provider.Settings
+import android.view.Gravity
 import android.view.ViewGroup
 import android.view.WindowInsets
 import android.webkit.JavascriptInterface
@@ -23,6 +25,7 @@ import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.widget.TextView
 import org.json.JSONObject
 import java.io.ByteArrayInputStream
 import java.io.File
@@ -44,7 +47,7 @@ class MainActivity : Activity() {
             settings.allowFileAccess = false; settings.allowContentAccess = false; overScrollMode = WebView.OVER_SCROLL_NEVER; isVerticalScrollBarEnabled = false
             webViewClient = Client(); addJavascriptInterface(Bridge(), "Phone")
         }
-        WebView.setWebContentsDebuggingEnabled(BuildConfig.DEBUG)
+        WebView.setWebContentsDebuggingEnabled(BuildConfig.REPLAY)
         web.setOnApplyWindowInsetsListener { v, i ->
             if (Build.VERSION.SDK_INT >= 30) i.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout() or WindowInsets.Type.ime()).let { (v.layoutParams as ViewGroup.MarginLayoutParams).setMargins(it.left, it.top, it.right, it.bottom); v.requestLayout() }
             i
@@ -118,7 +121,12 @@ class MainActivity : Activity() {
         /** Android may take the screen's memory back. Without this the whole app, and so the watching, would stop with it. */
         override fun onRenderProcessGone(v: WebView, d: RenderProcessGoneDetail): Boolean {
             ready = false; (v.parent as? ViewGroup)?.removeView(v)
-            if (shown) recreate() else finish()
+            val now = System.currentTimeMillis(); failed.removeAll { now - it > 300_000 }; failed += now
+            when {
+                !shown -> finish()
+                failed.size < 3 -> recreate()
+                else -> setContentView(TextView(this@MainActivity).apply { text = getString(R.string.no_screen); textSize = 17f; setTextColor(Color.WHITE); gravity = Gravity.CENTER; setPadding(64, 64, 64, 64) })
+            }
             return true
         }
 
@@ -150,6 +158,7 @@ class MainActivity : Activity() {
     }
 
     private companion object {
+        val failed = ArrayList<Long>()  // times the screen crashed lately
         const val HOST = "appassets.androidplatform.net"  // set aside by Google for pages inside apps
         const val HOME = "https://$HOST/index.html"
         const val JSON = "application/json"

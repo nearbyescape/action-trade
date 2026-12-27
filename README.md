@@ -54,6 +54,8 @@ cd android
 ./gradlew :app:testDebugUnitTest :app:assembleDebug
 ```
 
+`LiveTest` compares the phone with a running web version on live prices when `WEB_APP` is set to its address. `assembleTrial` makes the release code with one addition: it can read a replay of old prices, for emulator tests.
+
 For a release, set `ACTION_TRADE_KEYSTORE` (path) and `ACTION_TRADE_KEY_PASSWORD`, then run `./gradlew :app:assembleRelease`. Updates install over the old app only if they are signed with the same key. Raise `versionCode` each time. Never commit the key.
 
 The rule exists twice, in `strategy.py` and in Kotlin. `ParityTest` fails if they ever give different trades. After changing the rule, run `python android/tools/fixture.py android/app/src/test/resources/engine.json.gz` and then the Android tests.

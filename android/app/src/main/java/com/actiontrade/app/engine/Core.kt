@@ -150,7 +150,8 @@ class Core(private val store: Store, private val feed: Feed, private val cal: Ca
         val seen = store.signal(id)
         if (seen == null) {
             if (held) return j.put("source", "missed")
-            val onTime = wall - t.signal <= ON_TIME; val send = onTime && t.result in listOf("pending", "open")
+            val onTime = wall - t.signal in -120..ON_TIME  // negative only if the phone clock was set back
+            val send = onTime && t.result in listOf("pending", "open")
             store.save(id, wall, onTime, j, if (send) 1 else 0)
             if (send && wanted(m, t)) alerts += TradeAlert(m, t)
             return j.put("source", if (onTime) "live" else "missed")

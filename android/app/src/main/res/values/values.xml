@@ -1,5 +1,6 @@
 <resources>
     <string name="app_name">Action Trade</string>
+    <string name="no_screen">This screen cannot open right now. Alerts are still running.\n\nUpdate “Android System WebView” and Chrome in the Play Store, then open the app again.</string>
     <color name="page">#0C0D10</color>
     <color name="gold">#D9AD4F</color>
     <style name="App" parent="android:Theme.Material.NoActionBar">
