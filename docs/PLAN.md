@@ -125,6 +125,16 @@ Details: `research/results/indicator_tests.csv`.
 
 This is more risk, not a better edge: profit per unit of worst dip falls from 7.1 to 6.3. From October 2020 to December 2023 it lost 11.7R while the single-trade rule made 1.5R, and it hurt COMEX silver. The app offers both for gold: **Focused** (1) and **Active** (2). Active is the default, chosen by the owner on 27 December 2026. It can have four gold trades open at once (two on 1h, two on 4h), which happened 3% of the time over three years. A limit of two in total would give 239 trades, +80.0R and a 13.2R dip (`research/total_limit.py`).
 
+**Other targets: 1:1.5 and 1:3.** Same entries, stops and costs; only the target moves (`research/ratios.py`, `research/results/ratios.csv`). Active mode, gold, 1h + 4h. The dip is counted as trades close, so 1:2 shows 17.4R here and 16.3R above.
+
+| Target | Trades, 3 years | Win rate | Total | Worst dip | Longest losing run | Oct 2020 – Dec 2023 | Delta gold 2026 |
+|---|---|---|---|---|---|---|---|
+| 1:1.5 | 328 | 49% | +57.6R | 17.4R | 12 | +8.7R | +10.0R |
+| **1:2 (kept)** | 308 | 46% | +103.0R | 17.4R | 12 | −11.7R | +27.6R |
+| 1:3 | 281 | 37% | +122.1R | 22.4R | 17 | −30.8R | +26.3R |
+
+1:1.5 gives up almost half the profit for 3 points more wins. The lead of 1:3 over 1:2 in the last three years is within luck (likely range −20R to +57R) and disappears when the older years are included. In Focused mode 1:2 also adds the most over random entries in the same trend: +0.14R a trade, against +0.12R for 1:3 and nothing for 1:1.5.
+
 **One trade every day: tested and rejected.** "Forced daily" enters at 08:00 UTC in the 1d trend, with the stop beyond the last 24 hours and a 1:2 target.
 
 | Version | Trades per month | Days with a trade | Win rate | Average | Total | Worst dip |
