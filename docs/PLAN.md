@@ -189,8 +189,8 @@ At about 6 gold signals a month across 1h and 4h, gate 5 takes about 5 months. I
 |---|---|---|
 | Signal engine | Python worker | The same code runs backtest and live, so results match |
 | API | FastAPI | Simple, shares code with the engine |
-| Database | PostgreSQL | Volume is tiny: a few hundred candles a day |
-| Web app | Next.js with TradingView Lightweight Charts | Fast, polished, works well on mobile |
+| Database | SQLite | Volume is tiny and one person uses it; one file is easy to back up. Move to PostgreSQL if it becomes a multi-user service |
+| Web app | Plain HTML and JavaScript with TradingView Lightweight Charts, served by the engine | One program to run. Move to Next.js if accounts or public pages are needed |
 | Alerts | Telegram first, then web push | Quickest reliable route to a phone |
 
 **Data**
@@ -230,6 +230,15 @@ If a calendar is missing or stale, the engine holds signals and shows why.
 | 5. Alerts | Telegram, health monitoring | Alert within a minute of bar close; alarm if data stops |
 
 Validation comes before the interface on purpose. If the lead rule fails, we learn that before spending on design.
+
+### Status, 27 December 2026
+
+A first version of phases 1, 3, 4 and 5 is built, as one page instead of five screens. See the README for how to run it.
+
+- **Same rule everywhere.** Backtests and the app share `action_trade/strategy.py`. After the move, all 503 trades of the 2026 backtest were unchanged.
+- **Live matches backtest.** Replaying Delta gold as if live, all 47 signals on 1h and 4h appeared when their candle closed, none earlier, with the same entry, stop and target. At 24 other random moments, 0 of 4,973 listed signals differed.
+- **News dates.** 2027 uses the official Fed, BEA, CPI and jobs dates.
+- **Still to do.** Collect the live paper record on an always-on server; check COMEX holidays against CME by hand; send a real Telegram alert (tested only with a stand-in); web push; a settings screen.
 
 ## 9. Open points
 
