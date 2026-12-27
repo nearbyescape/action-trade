@@ -283,7 +283,8 @@ The phone runs everything itself, with no server. It reads the same public Delta
 - On live Delta prices the phone engine and the web version list the same 671 signals. The latest 13 days, more than 50 signals, are identical in every number. For older signals the phone uses half-hour prices, so an entry can differ by a tick or two, and 4 silver results differ. Gold results are all the same.
 - On Android 11 and Android 15 emulators, with the app swiped away and the phone forced into deep sleep, a replay of 16 December gave the "Get ready" alert within 10 seconds of 08:40 UTC and the trade alert within 15 seconds of the 09:00 close. The app came back by itself after being killed and, on Android 11, after a restart of the phone.
 - **Review for version 1.0.1.** Each problem below was first reproduced as a failing test, then fixed: a silver failure stopped gold alerts; a fast phone clock stored invented future prices; a late one-minute candle lost a trade; a skipped signal could later appear as a trade; an announced trade could vanish after Delta corrected a candle; and an ended news calendar woke the phone every minute.
-- **Not checked:** a real phone over several days. Phone makers' battery savers cannot be tested on an emulator.
+- **Version 1.0.1 on Android 11.** With the phone clock 3.5 hours wrong, both alerts came within about 15 seconds of the moment, in deep sleep. The app came back 5 seconds after being killed and started during a restart before the phone had finished unlocking. Installing it over 1.0 kept the record.
+- **Not checked:** 1.0.1 on Android 15, a restart with a PIN set (the emulator cannot set one), and a real phone over several days. Phone makers' battery savers cannot be tested on an emulator.
 
 ## 9. Open points
 
