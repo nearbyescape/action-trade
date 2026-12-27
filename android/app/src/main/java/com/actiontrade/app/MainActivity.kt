@@ -51,7 +51,7 @@ class MainActivity : Activity() {
             settings.allowFileAccess = false; settings.allowContentAccess = false; overScrollMode = WebView.OVER_SCROLL_NEVER; isVerticalScrollBarEnabled = false
             webViewClient = Client(); addJavascriptInterface(Bridge(), "Phone")
         }
-        WebView.setWebContentsDebuggingEnabled(BuildConfig.REPLAY)
+        if (page != null) WebView.setWebContentsDebuggingEnabled(BuildConfig.REPLAY)
         page?.setOnApplyWindowInsetsListener { v, i ->
             if (Build.VERSION.SDK_INT >= 30) i.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout() or WindowInsets.Type.ime()).let { (v.layoutParams as ViewGroup.MarginLayoutParams).setMargins(it.left, it.top, it.right, it.bottom); v.requestLayout() }
             i
