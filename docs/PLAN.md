@@ -123,7 +123,7 @@ Details: `research/results/indicator_tests.csv`.
 | 2 | 308 | 8.6 | 46% | +103.0R | 16.3R |
 | 3 | 341 | 9.5 | 46% | +110.2R | 17.4R |
 
-This is more risk, not a better edge: profit per unit of worst dip falls from 7.1 to 6.3. From October 2020 to December 2023 it lost 11.7R while the single-trade rule made 1.5R, and it hurt COMEX silver. The app offers both for gold: **Focused** (1, the default) and **Active** (2).
+This is more risk, not a better edge: profit per unit of worst dip falls from 7.1 to 6.3. From October 2020 to December 2023 it lost 11.7R while the single-trade rule made 1.5R, and it hurt COMEX silver. The app offers both for gold: **Focused** (1) and **Active** (2). Active is the default, chosen by the owner on 27 December 2026. It can have four gold trades open at once (two on 1h, two on 4h), which happened 3% of the time over three years. A limit of two in total would give 239 trades, +80.0R and a 13.2R dip (`research/total_limit.py`).
 
 **One trade every day: tested and rejected.** "Forced daily" enters at 08:00 UTC in the 1d trend, with the stop beyond the last 24 hours and a 1:2 target.
 

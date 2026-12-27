@@ -62,7 +62,7 @@ function stats(all) {
 const span = (a, b) => Math.max((b - a) / 86400 / 30.44, .1), rupees = x => (x < 0 ? '−' : '') + '₹' + Math.abs(Math.round(x)).toLocaleString('en-IN');
 function drawModes() {
   const end = history3.end, pick = {focused: t => t.core && !t.extra, active: t => t.core};
-  $('modes').replaceChildren(...[['focused', 'Focused', 'one trade at a time'], ['active', 'Active', 'up to two at a time']].map(([k, name, note]) => {
+  $('modes').replaceChildren(...[['focused', 'Focused', 'one trade per timeframe'], ['active', 'Active', 'up to two per timeframe']].map(([k, name, note]) => {
     const s = stats(history3.trades.filter(pick[k])), f = (a, b) => el('div', {style: 'display:contents'}, el('dt', {}, a), el('dd', {}, b));
     return el('button', {type: 'button', className: 'mode', role: 'radio', ariaChecked: String(state.settings.mode === k), onclick: () => save({mode: k})}, el('b', {}, name), el('span', {}, note),
       el('dl', {}, f('Signals a month', (s.n / span(history3.start, end)).toFixed(1)), f('Win rate', Math.round(s.wins / s.n * 100) + '%'), f('Total', signed(s.sum) + 'R'), f('Worst dip', '−' + s.dip.toFixed(1) + 'R')));

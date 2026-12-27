@@ -26,7 +26,7 @@ Set `TELEGRAM_TOKEN` and `TELEGRAM_CHAT`. You get one message for each new signa
 | Part | Meaning |
 |---|---|
 | Market cards | Trend, open trades between stop and target, and the exact price that would trigger the next signal, or why none can come |
-| Signal mode | Focused takes one gold trade at a time on each timeframe. Active takes up to two: more signals and more R, but deeper losing runs |
+| Signal mode | Active, the default, takes up to two gold trades at a time on each timeframe, so four in all. Focused takes one: fewer signals and less R, but shallower losing runs |
 | Signals | Open, closed and skipped, with the reason for each skip |
 | 3 years | The same rule on three years of gold (PAXG) and silver (COMEX) prices, from `research/history.py` |
 | Delta 2026 | The same rule on Delta history from before the app was first started |

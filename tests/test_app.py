@@ -149,8 +149,8 @@ def test_result_is_sent_once(app, telegram):
 
 def test_alert_choices(app, telegram):
     t = dict(id="x", symbol="XAUTUSD", metal="Gold", tf="4h", core=True, extra=True, signal=0, side="BUY", entry=1.0, stop=.5, target=2.0, result="pending")
-    assert not app.alert(t) and not telegram
-    app.change_settings(dict(mode="active")); assert app.alert(t) and "second trade" in telegram[0]
+    assert app.settings["mode"] == "active" and app.alert(t) and "second trade" in telegram[0]
+    app.change_settings(dict(mode="focused")); assert not app.alert(t) and len(telegram) == 1
     app.change_settings(dict(tests=False)); assert not app.alert({**t, "core": False, "extra": False})
 
 
@@ -168,8 +168,8 @@ def test_settings_are_checked_saved_and_closed_to_other_sites(app, tmp_path):
     c = TestClient(create_app(app, start=False)); ok = {"x-app": "action-trade"}
     assert c.post("/api/settings", json=dict(mode="active")).status_code == 403
     for bad in (dict(mode="all in"), dict(risk=-5), dict(rate="x"), dict(tests="yes"), [1]): assert c.post("/api/settings", json=bad, headers=ok).status_code == 422
-    assert c.post("/api/settings", json=dict(mode="active", risk=2500, other=1), headers=ok).json() == dict(mode="active", risk=2500, rate=85, tests=True)
-    assert sv.Service(tmp_path / "t.db", app.ex).settings["risk"] == 2500
+    assert c.post("/api/settings", json=dict(mode="focused", risk=2500, other=1), headers=ok).json() == dict(mode="focused", risk=2500, rate=85, tests=True)
+    assert sv.Service(tmp_path / "t.db", app.ex).settings == dict(mode="focused", risk=2500, rate=85, tests=True)
 
 
 def test_page_downloads_trades_only_when_they_change(app):

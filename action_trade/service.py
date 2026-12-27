@@ -22,7 +22,7 @@ TIMEFRAMES = ("30m", "1h", "4h", "1d")
 ON_TIME = 600  # a signal first seen later than this is shown, but never counted as a live paper trade
 STALE = 300
 ALARM = 900  # tell the phone when prices have been missing this long
-DEFAULTS = dict(mode="focused", risk=1000.0, rate=85.0, tests=True)
+DEFAULTS = dict(mode="active", risk=1000.0, rate=85.0, tests=True)
 
 
 def secs(t): return None if t is None or t != t else int(pd.Timestamp(t).timestamp())
