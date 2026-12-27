@@ -123,7 +123,7 @@ Published research points the same way. Park and Irwin found technical rules gen
 5. Target is always 2R (1:2). A trade ends only at its stop or its target.
 6. Skip if round-trip cost exceeds 10% of the amount risked. This rule is new and still needs testing.
 
-Expect about 3 gold signals a month on 4h. More signals would mean weaker ones.
+Expect about 2 gold signals a month on 4h and 5 on 1h. More signals would mean weaker ones.
 
 **Candles.** Delta's daily candle closes at 00:00 UTC (05:30 IST), which creates separate Saturday and Sunday candles. We will build 4h and 1d candles from 30m data on the New York trading day and compare both versions in phase 2.
 
@@ -137,7 +137,7 @@ A rule goes live only if it passes all of these:
 4. Survives a multiple-testing correction (Deflated Sharpe Ratio).
 5. Paper trading for at least 3 months or 30 signals, whichever is later, with fills close to the backtest.
 
-At 3 signals a month, gate 5 takes about 10 months for 4h gold. It checks that execution matches; it cannot prove an edge alone. Until then the app labels signals "paper".
+At 2 signals a month, gate 5 takes about 15 months for 4h gold. It checks that execution matches; it cannot prove an edge alone. Until then the app labels signals "paper".
 
 ## 7. System design
 
