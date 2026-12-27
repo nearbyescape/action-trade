@@ -1,0 +1,12 @@
+<resources>
+    <string name="app_name">Action Trade</string>
+    <color name="page">#0C0D10</color>
+    <color name="gold">#D9AD4F</color>
+    <style name="App" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/page</item>
+        <item name="android:colorBackground">@color/page</item>
+        <item name="android:colorAccent">@color/gold</item>
+        <item name="android:statusBarColor">@color/page</item>
+        <item name="android:navigationBarColor">@color/page</item>
+    </style>
+</resources>

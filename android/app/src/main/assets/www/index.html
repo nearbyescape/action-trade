@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<title>Action Trade</title>
+<link rel="stylesheet" href="shared/style.css">
+<link rel="stylesheet" href="phone.css">
+</head>
+<body data-tab="now">
+<header>
+  <div class="brand"><strong>Action Trade</strong><span class="paper">Paper trading</span></div>
+  <div class="clock"><span id="clock"></span> IST</div>
+  <div class="status" id="status" role="status"></div>
+</header>
+<div id="notice" class="notice" hidden></div>
+<main>
+  <section class="tab" data-tab="now">
+    <button type="button" id="setup" class="setup" hidden><b>Finish setting up alerts</b><span id="setup-text"></span></button>
+    <div id="markets" class="markets" aria-label="Today"></div>
+    <section class="panel"><h2>Next events</h2><ul id="events" class="events"></ul></section>
+  </section>
+  <section class="tab" data-tab="chart">
+    <section class="chart-panel">
+      <div class="bar"><h2 id="chart-title">Gold</h2>
+        <div class="seg" id="symbols" role="group" aria-label="Market"></div>
+        <div class="seg"><button type="button" id="swing-toggle" aria-pressed="true">Swings</button></div>
+        <div class="seg wide-seg" id="timeframes" role="group" aria-label="Timeframe"></div></div>
+      <div id="chart"></div>
+      <p class="note" id="chart-note"></p>
+    </section>
+  </section>
+  <section class="tab" data-tab="signals">
+    <div class="bar"><h2>Signals</h2><button type="button" class="btn" id="export">Share list</button>
+      <div class="seg wide-seg" id="signal-tabs" role="group" aria-label="Signal list"></div></div>
+    <div id="signals" class="cards"></div>
+  </section>
+  <section class="tab" data-tab="results">
+    <div class="bar"><h2>Results</h2>
+      <div class="seg wide-seg" id="perf-source" role="group" aria-label="Record"></div>
+      <div class="seg wide-seg" id="perf-group" role="group" aria-label="Signals counted"></div></div>
+    <div id="perf"></div>
+  </section>
+  <section class="tab" data-tab="settings">
+    <section class="panel"><h2>Keep it running</h2><p class="note top" id="run-state"></p><ul id="checks" class="checks"></ul></section>
+    <section class="panel"><h2>Alerts</h2>
+      <label class="switch"><span><b>Get ready</b><small>Gold only. The price has broken the level and the candle is about to close. About 8 in 10 of these became a trade.</small></span><input type="checkbox" id="set-ready"></label>
+      <label class="switch"><span><b>Trade signal</b><small>Always on. Sent when the candle closes and a trade is given.</small></span><input type="checkbox" checked disabled></label>
+      <label class="switch"><span><b>Trade results</b><small>A quiet note when a paper trade hits its target or stop.</small></span><input type="checkbox" id="set-results"></label>
+      <label class="switch"><span><b>Test signals</b><small>Also announce silver, 30m and 1d, which have not proved themselves.</small></span><input type="checkbox" id="alert-tests"></label>
+      <div class="pair"><button type="button" class="btn" id="try-ready">Try "Get ready"</button><button type="button" class="btn" id="alert-test">Try "Trade"</button></div>
+      <div class="pair"><button type="button" class="link" data-fix="ready">Get ready sound</button><button type="button" class="link" data-fix="trade">Trade sound</button></div>
+      <p id="alert-state" class="note" hidden></p></section>
+    <section class="panel"><h2>How many signals?</h2><div id="modes" class="modes" role="radiogroup" aria-label="Signal mode"></div>
+      <p class="note">Gold on 1h and 4h over three years, after costs, always 1:2. Active can have four gold trades open at once. In the weaker years from late 2020 to 2023, Focused only broke even and Active lost 11.7R.</p></section>
+    <section class="panel"><h2>Position size</h2>
+      <form id="sizer" autocomplete="off">
+        <label>Contract<select id="s-symbol"></select></label>
+        <label>Risk per trade (₹)<input id="s-risk" type="number" min="0" step="100" inputmode="decimal"></label>
+        <label>Rupees per dollar<input id="s-rate" type="number" min="1" step="0.1" inputmode="decimal"></label>
+        <label>Entry<input id="s-entry" type="number" step="0.01" inputmode="decimal"></label>
+        <label>Stop<input id="s-stop" type="number" step="0.01" inputmode="decimal"></label>
+      </form>
+      <dl id="s-out" class="facts"></dl>
+      <p class="note">Set the rupee rate to the one Delta shows on your account. Trade alerts use this risk to show the number of contracts.</p></section>
+    <p class="note foot">Signals are for paper trading and are not investment advice. Past results do not guarantee future ones. Prices from Delta Exchange India. Charts by <a href="https://www.tradingview.com/">TradingView</a>. Version <span id="version"></span></p>
+  </section>
+</main>
+<nav id="nav" aria-label="Screens"></nav>
+<div id="tip" class="tip" hidden></div>
+<script src="phone-before.js"></script>
+<script src="shared/vendor/lightweight-charts.standalone.production.js"></script>
+<script src="shared/app.js"></script>
+<script src="phone.js"></script>
+</body>
+</html>

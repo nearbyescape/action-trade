@@ -127,7 +127,7 @@ function drawSignals() {
 const NS = (t, a, ...k) => { const e = document.createElementNS('http://www.w3.org/2000/svg', t); for (const [n, v] of Object.entries(a)) e.setAttribute(n, v); e.append(...k); return e; };
 function tip(ev, text) { const t = $('tip'); t.hidden = !text; if (!text) return; t.textContent = text; const w = t.offsetWidth; t.style.left = Math.min(innerWidth - w - 8, Math.max(8, ev.clientX + 14)) + 'px'; t.style.top = Math.max(8, ev.clientY - t.offsetHeight - 12) + 'px'; }
 function ticks(lo, hi) { const raw = (hi - lo) / 4 || 1, p = 10 ** Math.floor(Math.log10(raw)), s = [1, 2, 5, 10].find(k => k * p >= raw) * p, out = []; for (let v = Math.floor(lo / s) * s; v <= hi + s * .999; v += s) out.push(+v.toFixed(6)); return out; }
-function frame(W, H, tk) { const y = v => 10 + (H - 34) * (1 - (v - tk[0]) / (tk.at(-1) - tk[0])), svg = NS('svg', {viewBox: `0 0 ${W} ${H}`, role: 'img'}); tk.forEach(v => { svg.append(NS('line', {x1: 40, x2: W, y1: y(v), y2: y(v), stroke: v === 0 ? '#4a4f5a' : '#262a32'}), NS('text', {x: 34, y: y(v) + 4, 'text-anchor': 'end'}, String(v).replace('-', '−'))); }); return [svg, y]; }
+function frame(W, H, tk) { const y = v => 10 + (H - 34) * (1 - (v - tk[0]) / (tk[tk.length - 1] - tk[0])), svg = NS('svg', {viewBox: `0 0 ${W} ${H}`, role: 'img'}); tk.forEach(v => { svg.append(NS('line', {x1: 40, x2: W, y1: y(v), y2: y(v), stroke: v === 0 ? '#4a4f5a' : '#262a32'}), NS('text', {x: 34, y: y(v) + 4, 'text-anchor': 'end'}, String(v).replace('-', '−'))); }); return [svg, y]; }
 const GROUP = {focused: t => t.core && !t.extra, active: t => t.core, strong: t => t.core && !t.extra && t.tf === '4h', silver: t => t.metal === 'Silver' && (t.tf === '1h' || t.tf === '4h')};
 const NOTE = {history: 'Gold is priced from PAXG, which trades all day like Delta. Silver is COMEX, from August 2024.', backtest: 'Delta gold starts in April 2026 and silver in February 2026, so this record is short.', live: 'Only signals the app saw as they happened.'};
 function drawPerf() {
@@ -138,7 +138,7 @@ function drawPerf() {
   const [a, ya] = frame(W, H, ticks(Math.min(0, ...curve), Math.max(0, ...curve))), x = i => 48 + (W - 60) * (i / n), pts = [0, ...curve].map((v, i) => `${x(i).toFixed(1)},${ya(v).toFixed(1)}`);
   a.setAttribute('aria-label', `Running total in R after each trade, ending at ${signed(sum)}R`);
   const dot = NS('circle', {r: 4.5, fill: css('--gold'), stroke: css('--panel'), 'stroke-width': 2, cx: x(n), cy: ya(sum)}), hair = NS('line', {y1: 10, y2: H - 24, stroke: '#5a5f6b', visibility: 'hidden'});
-  a.append(hair, NS('polyline', {points: pts.join(' '), fill: 'none', stroke: css('--gold'), 'stroke-width': 2, 'stroke-linejoin': 'round'}), dot, NS('text', {x: 48, y: H - 4}, date(all[0].time)), NS('text', {x: W, y: H - 4, 'text-anchor': 'end'}, date(all.at(-1).time)));
+  a.append(hair, NS('polyline', {points: pts.join(' '), fill: 'none', stroke: css('--gold'), 'stroke-width': 2, 'stroke-linejoin': 'round'}), dot, NS('text', {x: 48, y: H - 4}, date(all[0].time)), NS('text', {x: W, y: H - 4, 'text-anchor': 'end'}, date(all[n - 1].time)));
   a.onpointermove = ev => { const r = a.getBoundingClientRect(), i = Math.max(1, Math.min(n, Math.round(((ev.clientX - r.left) / r.width * W - 48) / (W - 60) * n))), t = all[i - 1]; hair.setAttribute('x1', x(i)); hair.setAttribute('x2', x(i)); hair.setAttribute('visibility', 'visible'); dot.setAttribute('cx', x(i)); dot.setAttribute('cy', ya(curve[i - 1])); tip(ev, `${when(t.time, {day: 'numeric', month: 'short', year: 'numeric'})}\n${t.metal} ${t.tf} ${t.side.toLowerCase()}: ${signed(t.R, 2)}R\nTotal ${signed(curve[i - 1])}R`); };
   a.onpointerleave = () => { hair.setAttribute('visibility', 'hidden'); dot.setAttribute('cx', x(n)); dot.setAttribute('cy', ya(sum)); tip(); };
   const add = (map, k, t) => { const m = map.get(k) || {R: 0, n: 0, w: 0}; m.R += t.R; m.n++; m.w += t.result === 'win'; map.set(k, m); }, periods = new Map(), quarters = to - from > 86400 * 430;
@@ -192,7 +192,7 @@ async function refresh() {
   try {
     const r = await fetch('api/state?rev=' + (state?.rev ?? '')), next = await r.json();
     if (next.loading) { $('notice').hidden = false; $('notice').textContent = next.error ? 'Delta could not be reached. Trying again.' : 'Loading price history from Delta. The first start takes about a minute.'; return setTimeout(refresh, 3000); }
-    next.trades ??= state.trades; const start = !state; state = next; history3 ??= await (await fetch('api/history')).json();
+    if (!next.trades) next.trades = state.trades; const start = !state; state = next; if (!history3) history3 = await (await fetch('api/history')).json();
     if (start) { ui.group = state.settings.mode; $('s-risk').value = state.settings.risk; $('s-rate').value = state.settings.rate; drawModes(); wire(); }
     if (start) { makeChart(); controls(); $('s-symbol').replaceChildren(...state.markets.map(m => el('option', {value: m.symbol}, `${m.name} (${m.symbol})`))); $('sizer').oninput = size; $('s-symbol').onchange = () => suggest($('s-symbol').value); $('sizer').onsubmit = e => e.preventDefault(); suggest(ui.symbol); }
     drawStatus(); drawMarkets(); drawEvents(); drawAlerts();
