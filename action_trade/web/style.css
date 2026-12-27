@@ -5,11 +5,11 @@ body{margin:0;background:var(--page);color:var(--ink);font:15px/1.5 system-ui,-a
 h2{font-size:16px;font-weight:600;margin:0}
 header{display:flex;align-items:center;gap:12px 20px;padding:16px clamp(16px,3vw,32px);flex-wrap:wrap}
 .brand{display:flex;align-items:center;gap:10px;font-size:18px}
-.paper{font-size:12px;color:var(--gold);border:1px solid color-mix(in srgb,var(--gold) 45%,transparent);padding:1px 8px;border-radius:20px}
+.paper{font-size:12px;color:var(--gold);border:1px solid #6b5521;border-color:color-mix(in srgb,var(--gold) 45%,transparent);padding:1px 8px;border-radius:20px}
 .status{display:flex;align-items:center;gap:8px;color:var(--soft)}
 .dot{width:8px;height:8px;border-radius:50%;background:var(--soft);flex:none}.dot.on{background:var(--up)}.dot.wait{background:var(--warn)}
 .clock{margin-left:auto;color:var(--soft);font-variant-numeric:tabular-nums}
-.notice{margin:0 clamp(16px,3vw,32px) 16px;padding:12px 16px;border-radius:10px;background:color-mix(in srgb,var(--warn) 12%,var(--panel));border:1px solid color-mix(in srgb,var(--warn) 40%,transparent)}
+.notice{margin:0 clamp(16px,3vw,32px) 16px;padding:12px 16px;border-radius:10px;background:#2b2413;background:color-mix(in srgb,var(--warn) 12%,var(--panel));border:1px solid #6b5521;border-color:color-mix(in srgb,var(--warn) 40%,transparent)}
 main{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:16px;padding:0 clamp(16px,3vw,32px) 24px;max-width:1480px;margin:auto}
 .markets,.wide{grid-column:1/-1}
 .markets{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:16px}

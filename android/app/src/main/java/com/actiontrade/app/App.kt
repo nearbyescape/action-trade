@@ -36,7 +36,7 @@ class Engine(private val app: Context) {
         fun list(k: String): List<String> { val a: JSONArray = j.getJSONArray(k); return (0 until a.length()).map(a::getString) }
         val dates = Dates(list("fed"), list("gdp_pce"), list("cpi"), list("jobs"), j.getString("exact_from").take(4).toInt(), j.getString("covered_until"))
         // Test builds can point at a replay of old prices. Release builds always use Delta.
-        val replay = if (BuildConfig.DEBUG) File(app.filesDir, "replay").takeIf { it.exists() }?.readText()?.trim() else null
+        val replay = if (BuildConfig.REPLAY) File(app.filesDir, "replay").takeIf { it.exists() }?.readText()?.trim() else null
         core = Core(store, Delta(replay ?: Delta.URL), Calendar(dates), now())
     }
 

@@ -215,7 +215,7 @@ At about 6 gold signals a month across 1h and 4h, gate 5 takes about 5 months. I
 | API | FastAPI | Simple, shares code with the engine |
 | Database | SQLite | Volume is tiny and one person uses it; one file is easy to back up. Move to PostgreSQL if it becomes a multi-user service |
 | Web app | Plain HTML and JavaScript with TradingView Lightweight Charts, served by the engine | One program to run. Move to Next.js if accounts or public pages are needed |
-| Alerts | Telegram first, then web push | Quickest reliable route to a phone |
+| Alerts | Telegram for the web version, the Android app for the phone | The app needs no server or account |
 
 **Data**
 
@@ -262,7 +262,27 @@ A first version of phases 1, 3, 4 and 5 is built, as one page instead of five sc
 - **Same rule everywhere.** Backtests and the app share `action_trade/strategy.py`. After the move, all 503 trades of the 2026 backtest were unchanged.
 - **Live matches backtest.** Replaying Delta gold as if live, all 71 signals on 1h and 4h (47 main, 24 second trades) appeared when their candle closed, none earlier, with the same entry, stop and target. At 24 other random moments, 0 of 4,973 listed signals differed.
 - **News dates.** 2027 uses the official Fed, BEA, CPI and jobs dates.
-- **Still to do.** Collect the live paper record on an always-on server; check COMEX holidays against CME by hand; send a real Telegram alert (tested only with a stand-in); web push.
+- **Still to do.** Collect the live paper record on an always-on server; check COMEX holidays against CME by hand; send a real Telegram alert (tested only with a stand-in).
+
+### Android app, 27 December 2026
+
+The phone runs everything itself, with no server. It reads the same public Delta prices.
+
+**The "Get ready" alert.** The rule was chosen on 2024 and 2025 gold (PAXG, 5-minute prices) and then checked on 2026 and on Delta gold (`research/ready.py`). Price being near the level is not enough: it led to a trade less than half the time. Price already past the level, late in the candle, is.
+
+| | Alert when | Became a trade, 2024–25 | 2026 | Delta gold 2026 | Delta trades that got a warning | Usual notice |
+|---|---|---|---|---|---|---|
+| 1h | At least 0.25 ATR past the level, 30 minutes or less left | 76% | 83% | 78% | 73% | 22 to 25 minutes |
+| 4h | At least 0.20 ATR past the level, 2 hours or less left | 83% | 78% | 89% | 85% | About 1.5 hours |
+
+"Became a trade" says nothing about winning. The trade itself still wins about 46% of the time at 1:2.
+
+**Checks**
+
+- The rule in Kotlin gives the same signals as Python on random prices and on all Delta gold and silver history: entry, stop, target, result and reason for each skip.
+- On live Delta prices the phone engine and the web version list the same 671 signals. The latest 13 days, more than 50 signals, are identical in every number. For older signals the phone uses half-hour prices, so an entry can differ by a tick or two, and 4 silver results differ. Gold results are all the same.
+- On Android 11 and Android 15 emulators, with the app swiped away and the phone forced into deep sleep, a replay of 16 December gave the "Get ready" alert within 10 seconds of 08:40 UTC and the trade alert within 15 seconds of the 09:00 close. The app came back by itself after being killed and, on Android 11, after a restart of the phone.
+- **Not checked:** a real phone over several days. Phone makers' battery savers cannot be tested on an emulator.
 
 ## 9. Open points
 

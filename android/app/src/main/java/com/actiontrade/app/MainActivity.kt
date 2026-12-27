@@ -18,6 +18,7 @@ import android.provider.Settings
 import android.view.ViewGroup
 import android.view.WindowInsets
 import android.webkit.JavascriptInterface
+import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
 import android.webkit.WebView
@@ -32,6 +33,7 @@ class MainActivity : Activity() {
     private lateinit var web: WebView
     private val main = Handler(Looper.getMainLooper())
     private var ready = false
+    private var shown = false
     private val refresh = object : Runnable { override fun run() { engine.check(); main.postDelayed(this, 60_000 - System.currentTimeMillis() % 60_000 + 4000) } }
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -60,8 +62,8 @@ class MainActivity : Activity() {
     private fun askBattery() { if (!unrestricted() && engine.store.meta("asked_battery") == null) { engine.store.setMeta("asked_battery", "1"); fix("battery") } }
 
     override fun onNewIntent(i: Intent) { super.onNewIntent(i); intent = i; openTarget() }
-    override fun onResume() { super.onResume(); web.onResume(); if (!WatchService.alive) Wake.start(this); main.post(refresh); tell("health()") }
-    override fun onPause() { super.onPause(); main.removeCallbacks(refresh); web.onPause() }
+    override fun onResume() { super.onResume(); shown = true; web.onResume(); if (!WatchService.alive) Wake.start(this); main.post(refresh); tell("health()") }
+    override fun onPause() { super.onPause(); shown = false; main.removeCallbacks(refresh); web.onPause() }
     override fun onDestroy() { super.onDestroy(); web.destroy() }
 
     @Deprecated("Needed below Android 13 and still honoured above it")
@@ -113,6 +115,13 @@ class MainActivity : Activity() {
     }
 
     private inner class Client : WebViewClient() {
+        /** Android may take the screen's memory back. Without this the whole app, and so the watching, would stop with it. */
+        override fun onRenderProcessGone(v: WebView, d: RenderProcessGoneDetail): Boolean {
+            ready = false; (v.parent as? ViewGroup)?.removeView(v)
+            if (shown) recreate() else finish()
+            return true
+        }
+
         override fun shouldOverrideUrlLoading(v: WebView, r: WebResourceRequest): Boolean { if (r.url.host == HOST) return false; go(Intent(Intent.ACTION_VIEW, r.url)); return true }
         override fun onPageFinished(v: WebView, url: String) { ready = true; openTarget() }
 

@@ -41,13 +41,14 @@ object Notifier {
         val tap = PendingIntent.getActivity(c, "$channel$symbol$tf".hashCode(), open, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         return Notification.Builder(c, channel).setSmallIcon(R.drawable.ic_note).setColor(c.getColor(R.color.gold)).setContentTitle(title).setContentText(text.substringBefore('\n'))
             .setStyle(Notification.BigTextStyle().bigText(text)).setContentIntent(tap).setVisibility(Notification.VISIBILITY_PUBLIC)
+            .setGroup("$channel$symbol$tf")  // so that Android does not fold a trade alert into the quiet running note
     }
 
     private fun post(c: Context, key: String, n: Notification) = manager(c).notify(key, 2, n)
 
-    private fun plan(core: Core, m: Market, entry: Double, stop: Double, target: Double, about: String = ""): String {
-        val n = core.contracts(m, entry, stop); val risk = NumberFormat.getIntegerInstance(Locale("en", "IN")).format(core.settings.getDouble("risk"))
-        return "Stop $about${money(stop)}\nTarget $about${money(target)} (1:2)\nSize for ₹$risk risk: ${NumberFormat.getIntegerInstance(Locale("en", "IN")).format(n)} contracts"
+    private fun size(core: Core, m: Market, entry: Double, stop: Double): String {
+        val whole = NumberFormat.getIntegerInstance(Locale("en", "IN"))
+        return "Size for ₹${whole.format(core.settings.getDouble("risk"))} risk: ${whole.format(core.contracts(m, entry, stop))} contracts"
     }
 
     fun show(c: Context, core: Core, a: Alert) = when (a) {
@@ -61,13 +62,13 @@ object Notifier {
     fun ready(c: Context, core: Core, m: Market, s: Step, price: Double, minutes: Int, second: Boolean, key: String, test: Boolean = false) {
         val side = if (s.side > 0) "buy" else "sell"; val tenths = Math.round(Core.READY.getValue(s.tf).chance / 10.0)
         val text = "Price ${money(price)} is past ${money(s.price)}. The candle closes at ${core.clock(s.due)} IST, in $minutes min.\n" +
-            "About $tenths in 10 of these became a trade.\nWait for the trade alert before you enter.\n" + plan(core, m, price, s.stop, price + 2 * (price - s.stop), "about ")
+            "About $tenths in 10 of these became a trade.\nWait for the trade alert before you enter.\nLikely stop ${money(s.stop)}, target ${money(price + 2 * (price - s.stop))}\n" + size(core, m, price, s.stop)
         post(c, key, note(c, READY, "${if (test) "TEST · " else ""}Get ready: ${if (second) "second " else ""}${m.name.lowercase()} $side likely · ${s.tf}", text, m.symbol, s.tf).setCategory(Notification.CATEGORY_REMINDER).setAutoCancel(true).build())
     }
 
     fun trade(c: Context, core: Core, m: Market, t: Trade, key: String, test: Boolean = false) {
         val side = if (t.side > 0) "BUY" else "SELL"; val kind = if (t.tf !in m.core) "Test signal. " else ""
-        val text = "Entry about ${money(t.entry)} · Stop ${money(t.stop)}\n" + plan(core, m, t.entry, t.stop, t.target) + "\n${kind}Paper signal of ${core.clock(t.signal)} IST"
+        val text = "Entry about ${money(t.entry)}, stop ${money(t.stop)}\nTarget ${money(t.target)} (1:2)\n${size(core, m, t.entry, t.stop)}\n${kind}Paper signal of ${core.clock(t.signal)} IST"
         post(c, key, note(c, TRADE, "${if (test) "TEST · " else ""}$side ${m.name.lowercase()} now · ${t.tf}${if (t.extra) " (second trade)" else ""}", text, m.symbol, t.tf).setCategory(Notification.CATEGORY_RECOMMENDATION).setAutoCancel(true).build())
     }
 

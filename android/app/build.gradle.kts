@@ -30,8 +30,11 @@ android {
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             signingConfig = signingConfigs.findByName("release")
+            buildConfigField("boolean", "REPLAY", "false")
         }
-        debug { applicationIdSuffix = ".debug" }
+        debug { applicationIdSuffix = ".debug"; buildConfigField("boolean", "REPLAY", "true") }
+        // The release code, but able to read a replay of old prices, for testing on an emulator.
+        create("trial") { initWith(getByName("release")); applicationIdSuffix = ".trial"; signingConfig = signingConfigs.getByName("debug"); buildConfigField("boolean", "REPLAY", "true") }
     }
     buildFeatures { buildConfig = true }
     compileOptions { sourceCompatibility = JavaVersion.VERSION_17; targetCompatibility = JavaVersion.VERSION_17 }

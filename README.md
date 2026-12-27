@@ -1,8 +1,8 @@
 # Action Trade
 
-Price-action signals for gold and silver on Delta Exchange India, with a fixed 1:2 risk to reward. The app tracks every signal as a paper trade. It places no orders and needs no Delta key.
+Price-action signals for gold and silver on Delta Exchange India, with a fixed 1:2 risk to reward. There is a web version and an Android app that needs no server. Both use the same rule and track every signal as a paper trade. It places no orders and needs no Delta key.
 
-## Run it
+## Web version
 
 Python 3.12 or newer:
 
@@ -34,9 +34,33 @@ Set `TELEGRAM_TOKEN` and `TELEGRAM_CHAT`. You get one message for each new signa
 
 Main signals are gold on 1h and 4h. Everything else is there to be tested.
 
+## Android app
+
+The phone does everything itself: it reads public prices from Delta, runs the rule, keeps the paper record and sends the alerts. There is no server and no account.
+
+| Alert | When | How often it was right |
+|---|---|---|
+| Get ready | Gold only. The price is clearly past the trigger level and the candle is about to close (last 30 minutes on 1h, last 2 hours on 4h) | About 8 in 10 became a trade |
+| Trade | The candle closed and the rule gives a trade. Shows entry, stop, target and size | This is the signal itself |
+
+Not every trade gets a warning first: on Delta in 2026, 73% of 1h trades and 85% of 4h trades did. The study is in `research/ready.py`.
+
+It keeps running when closed through a foreground service, exact alarms at each candle close, a restart after reboot, and a check every 15 minutes that brings it back. Android shows a small permanent note while it runs. Two things can still stop it: "Force stop" in Android settings, and phone makers' battery savers. The Settings screen lists what to allow.
+
+Build it with JDK 17 or newer and the Android SDK (platform 35):
+
+```
+cd android
+./gradlew :app:testDebugUnitTest :app:assembleDebug
+```
+
+For a release, set `ACTION_TRADE_KEYSTORE` (path) and `ACTION_TRADE_KEY_PASSWORD`, then run `./gradlew :app:assembleRelease`. Updates install over the old app only if they are signed with the same key. Raise `versionCode` each time. Never commit the key.
+
+The rule exists twice, in `strategy.py` and in Kotlin. `ParityTest` fails if they ever give different trades. After changing the rule, run `python android/tools/fixture.py android/app/src/test/resources/engine.json.gz` and then the Android tests.
+
 ## Yearly job
 
-Release dates are in `action_trade/calendar.json` and run to the end of 2027. After that date the app stops giving new signals until the file is updated. COMEX holidays are computed by rule in `strategy.py`; check them against the CME calendar each year, because the CME site could not be read automatically.
+Release dates are in `action_trade/calendar.json` and run to the end of 2027. After that date both versions stop giving new signals until the file is updated, and the Android app has to be rebuilt. COMEX holidays are computed by rule in `strategy.py`; check them against the CME calendar each year, because the CME site could not be read automatically.
 
 ## Code
 
@@ -45,7 +69,8 @@ Release dates are in `action_trade/calendar.json` and run to the end of 2027. Af
 | `action_trade/strategy.py` | The trading rule, used by both the backtests and the app |
 | `action_trade/store.py` | Delta prices in SQLite |
 | `action_trade/service.py` | Runs the rule, keeps the paper record, sends alerts |
-| `action_trade/web/` | Dashboard |
+| `action_trade/web/` | Dashboard, also used by the Android app |
+| `android/` | Android app. `engine/` is the rule and record in Kotlin, `Wake.kt` keeps it running, `Notifier.kt` sends the alerts |
 | `research/` | Backtests and results; the plan is in `docs/PLAN.md` |
 
 Tests: `pip install pytest httpx`, then `python -m pytest`.

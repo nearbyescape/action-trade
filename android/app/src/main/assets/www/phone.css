@@ -11,7 +11,7 @@ body[data-tab=chart] .tab[data-tab=chart]{display:block}
 .wide-seg{display:flex;flex:1 1 100%}.wide-seg button{flex:1;padding:9px 4px}
 .seg button{min-height:38px}.btn{min-height:42px}
 .chart-panel{height:calc(100vh - 176px);gap:12px}#chart{flex:1 1 auto;height:auto;min-height:260px;margin:0 -8px}#chart-note{margin:0}
-nav{position:fixed;inset:auto 0 0 0;display:grid;grid-template-columns:repeat(5,1fr);background:#111318;border-top:1px solid var(--line);z-index:5}
+nav{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(5,1fr);background:#111318;border-top:1px solid var(--line);z-index:5}
 nav button{background:none;border:0;color:var(--soft);font:inherit;font-size:12px;padding:9px 0 10px;display:grid;justify-items:center;gap:3px}
 nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 nav button[aria-current=true]{color:var(--gold)}

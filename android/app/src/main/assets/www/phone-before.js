@@ -1,4 +1,6 @@
 'use strict';
+// Phones that never update their web engine may lack this.
+if (!Element.prototype.replaceChildren) Element.prototype.replaceChildren = function (...c) { while (this.firstChild) this.removeChild(this.firstChild); this.append(...c); };
 // The shared screens talk to a web server. Here the phone answers instead.
 {
   const get = window.fetch.bind(window), ready = new Promise(r => addEventListener('DOMContentLoaded', r));
