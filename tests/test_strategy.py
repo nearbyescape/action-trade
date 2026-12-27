@@ -86,3 +86,23 @@ def test_signals_do_not_change_when_later_candles_arrive():
         part = st.simulate(st.open_only(x), x, "1h", 1, NONE).query("result != 'pending'")
         pd.testing.assert_frame_equal(part[keep], full.head(len(part))[keep])
         assert len(full[full["entry_time"] < cut]) == len(part)
+
+
+def test_second_trades_never_change_the_first_ones():
+    d = walk(300); base = st.open_only(d); taken = ["win", "loss", "open"]
+    one, two = (st.simulate(base, d, "1h", 1, NONE, second=k) for k in (False, True))
+    main, extra = two[~two["extra"].astype(bool)], two[two["extra"].astype(bool)]
+    a, b = one[one["result"].isin(taken)], main[main["result"].isin(taken)]
+    pd.testing.assert_frame_equal(a.drop(columns="extra").reset_index(drop=True), b.drop(columns="extra").reset_index(drop=True))
+    assert len(extra) > 5 and set(extra["result"]) <= set(taken)
+    x = extra[extra["result"] != "open"]
+    assert (extra["entry_time"].values[1:] > x["exit_time"].values[:len(extra) - 1]).all()  # at most one extra at a time
+    for t in extra["entry_time"]: assert ((b["entry_time"] < t) & ~(b["exit_time"] < t)).any()  # only while a main trade runs
+
+
+def test_swings_are_confirmed_extremes():
+    d = walk(20); found = st.swings(d); at = {t: i for i, t in enumerate(d.index)}
+    assert len(found) > 20
+    for t, s, p in found:
+        i = at[t]; w = d.iloc[i - st.SWING:i + st.SWING + 1]
+        assert len(w) == 7 and p == (w["high"].max() if s > 0 else w["low"].min())

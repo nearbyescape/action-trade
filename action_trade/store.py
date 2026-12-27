@@ -47,6 +47,9 @@ class Store:
             row = self.db.execute("SELECT value FROM meta WHERE key=?", (key,)).fetchone()
         return row and row[0]
 
+    def set_meta(self, key, value):
+        with self.lock, self.db: self.db.execute("INSERT OR REPLACE INTO meta VALUES(?,?)", (key, str(value)))
+
     def last(self, series):
         with self.lock:
             return self.db.execute("SELECT max(time) FROM candles WHERE series=?", (series,)).fetchone()[0]
@@ -75,9 +78,10 @@ class Store:
     def signal(self, key):
         with self.lock:
             row = self.db.execute("SELECT first_seen, on_time, alerted, body FROM signals WHERE id=?", (key,)).fetchone()
-        return row and dict(first_seen=row[0], on_time=bool(row[1]), alerted=bool(row[2]), body=json.loads(row[3]))
+        return row and dict(first_seen=row[0], on_time=bool(row[1]), alerted=row[2], body=json.loads(row[3]))
 
-    def save_signal(self, key, first_seen, on_time, body, alerted=False):
+    def save_signal(self, key, first_seen, on_time, body, alerted=0):
+        """alerted: 0 nothing sent, 1 signal sent, 2 result sent."""
         with self.lock, self.db:
             self.db.execute("""INSERT INTO signals VALUES(?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET
-                body=excluded.body, alerted=max(alerted, excluded.alerted)""", (key, first_seen, int(on_time), int(alerted), json.dumps(body)))
+                body=excluded.body, alerted=max(alerted, excluded.alerted)""", (key, first_seen, int(on_time), alerted, json.dumps(body)))

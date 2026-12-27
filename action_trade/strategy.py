@@ -132,6 +132,13 @@ def structure(d, levels=False):
     return trend, breaks, atr
 
 
+def swings(d):
+    """Confirmed swings: (time, 1 for a high or -1 for a low, price)."""
+    n = 2 * SWING + 1
+    top, bot = d["high"].rolling(n).max().shift(-SWING), d["low"].rolling(n).min().shift(-SWING)
+    return sorted([(t, 1, p) for t, p in d["high"][d["high"] == top].items()] + [(t, -1, p) for t, p in d["low"][d["low"] == bot].items()])
+
+
 def trend_at(base, tf, close, now=None):
     """Trend of a higher timeframe as known at each time in `close`."""
     x = resample(base, tf, now)
@@ -141,10 +148,11 @@ def trend_at(base, tf, close, now=None):
 
 # ---------- trades ----------
 
-def simulate(base, path, tf, cost, events, funding=None, flat_funding=0.0, exclude=True, now=None):
+def simulate(base, path, tf, cost, events, funding=None, flat_funding=0.0, exclude=True, now=None, second=False):
     """Every signal in the trend direction, in order, with what happened to it.
 
     base: candles that form signals. path: finer candles that fill entries and exits.
+    second: also take one more signal while a trade is open. Those rows have extra=True; the others do not change.
     result: win, loss, open, pending (candle just closed, no price after it yet) or skipped (see reason)."""
     sec = RULE[tf][1]
     now = end_of(path) if now is None else now
@@ -154,7 +162,7 @@ def simulate(base, path, tf, cost, events, funding=None, flat_funding=0.0, exclu
     why = exclusions(close, sec, events) if exclude else {}
     trends = [trend_at(base, k, close, now) for k in HIGHER[tf]]
     o, h, l = (path[k].values for k in ("open", "high", "low"))
-    start, busy, out = path.index.searchsorted(close), -1, []
+    start, busy, out = path.index.searchsorted(close), {False: -1, True: -1}, []  # busy: when the main and the extra trade end
     for i, s, stop in breaks:
         if any(t[i] != s for t in trends): continue
         a, pending = start[i], start[i] >= len(o)
@@ -163,8 +171,11 @@ def simulate(base, path, tf, cost, events, funding=None, flat_funding=0.0, exclu
         row = dict(signal_time=close[i], entry_time=close[i] if pending else path.index[a], side=s, entry=entry,
                    stop=entry - s * risk, target=entry + s * REWARD * risk, risk_pct=risk / entry * 100, reason="")
         reason = next((k for k, v in why.items() if v[i]), None)
-        if reason is None and (busy >= len(o) if pending else a <= busy): reason = "trade already open"
+        taken = {k: b >= len(o) if pending else a <= b for k, b in busy.items()}
+        extra = second and taken[False] and not taken[True]
+        if reason is None and taken[False] and not extra: reason = "trade already open"
         if reason is None and risk > MAX_RISK * atr[i]: reason = "stop too wide"
+        row["extra"] = extra and reason is None
         if reason or pending:
             out.append({**row, "result": "skipped" if reason else "pending", "reason": reason or ""}); continue
         stop, target = row["stop"], row["target"]
@@ -172,7 +183,7 @@ def simulate(base, path, tf, cost, events, funding=None, flat_funding=0.0, exclu
         hit_target = (h[a:] >= target) if s > 0 else (l[a:] <= target)
         any_hit = hit_stop | hit_target
         if not any_hit.any():
-            out.append({**row, "result": "open"}); busy = len(o); continue
+            out.append({**row, "result": "open"}); busy[extra] = len(o); continue
         j = int(any_hit.argmax()); b = a + j; lost = bool(hit_stop[j])  # stop first if both fall in one candle
         exit_ = (min(o[b], stop) if s > 0 else max(o[b], stop)) if lost else target
         hours = (path.index[b] - path.index[a]).total_seconds() / 3600
@@ -180,6 +191,6 @@ def simulate(base, path, tf, cost, events, funding=None, flat_funding=0.0, exclu
         rate = 0.0 if rate != rate else rate
         net = (s * (exit_ - entry) - entry * (2 * cost + s * rate * 100 * hours / 8) / 1e4) / risk
         out.append({**row, "result": "loss" if lost else "win", "exit_time": path.index[b], "exit": exit_, "hours": hours, "net_R": net})
-        busy = b
-    columns = ["signal_time", "entry_time", "side", "entry", "stop", "target", "result", "reason", "exit_time", "exit", "hours", "risk_pct", "net_R"]
+        busy[extra] = b
+    columns = ["signal_time", "entry_time", "side", "entry", "stop", "target", "result", "reason", "exit_time", "exit", "hours", "risk_pct", "net_R", "extra"]
     return pd.DataFrame(out).reindex(columns=columns)

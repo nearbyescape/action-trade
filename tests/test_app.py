@@ -1,4 +1,5 @@
 import logging
+from urllib.parse import parse_qs
 
 import pandas as pd
 import pytest
@@ -112,7 +113,7 @@ def test_alert_is_retried_then_sent_once_without_leaking_the_token(app, monkeypa
 
 def test_plan_names_the_level_that_triggers(app):
     want = first_signal(app); step = next(s for s in app.at(want["signal"] - 60)["markets"][0]["steps"] if s["tf"] == "30m")
-    last = app.at(want["signal"] + 5) and app.candles("XAUTUSD", "30m")[-1]["close"]
+    last = app.at(want["signal"] + 5) and app.candles("XAUTUSD", "30m")["bars"][-1]["close"]
     assert step["state"] == "ready" and step["side"] == want["side"] and step["next_close"] == want["signal"]
     assert last > step["price"] if want["side"] == "BUY" else last < step["price"]
 
@@ -125,5 +126,53 @@ def test_web_api(app):
     app.at(app.start + 30 * 86400)
     state = c.get("/api/state").json()
     assert state["healthy"] and state["markets"][0]["trend"].keys() == {"30m", "1h", "4h", "1d"}
-    assert c.get("/health").status_code == 200 and len(c.get("/api/candles/XAUTUSD/1h").json()) > 100
+    assert c.get("/health").status_code == 200 and len(c.get("/api/candles/XAUTUSD/1h").json()["bars"]) > 100
     assert c.get("/api/candles/NOPE/1h").status_code == 404 and "Action Trade" in c.get("/").text
+
+
+@pytest.fixture
+def telegram(monkeypatch):
+    sent = []
+    monkeypatch.setenv("TELEGRAM_TOKEN", "SECRET"); monkeypatch.setenv("TELEGRAM_CHAT", "1")
+    class Reply:
+        def read(self): return b"{}"
+    monkeypatch.setattr(sv.urllib.request, "urlopen", lambda url, body=None, timeout=0: sent.append(parse_qs(body.decode())["text"][0]) or Reply())
+    return sent
+
+
+def test_result_is_sent_once(app, telegram):
+    want = first_signal(app); app.live_since = want["signal"] - 86400
+    app.at(want["signal"] + 5); app.at(want["exit_time"] + 120); app.at(want["exit_time"] + 180)
+    done = [m for m in telegram if "hit at" in m and " 30m" in m]
+    assert len(done) == 1 and f"{want['R']:+.2f}R" in done[0]
+
+
+def test_alert_choices(app, telegram):
+    t = dict(id="x", symbol="XAUTUSD", metal="Gold", tf="4h", core=True, extra=True, signal=0, side="BUY", entry=1.0, stop=.5, target=2.0, result="pending")
+    assert not app.alert(t) and not telegram
+    app.change_settings(dict(mode="active")); assert app.alert(t) and "second trade" in telegram[0]
+    app.change_settings(dict(tests=False)); assert not app.alert({**t, "core": False, "extra": False})
+
+
+def test_message_when_prices_stop_and_return(app, telegram):
+    now = app.start + 30 * 86400
+    app.at(now); app.watch(now); assert not telegram
+    app.error = "down"
+    for minute in range(0, 40, 5): app.watch(now + minute * 60)
+    assert len(telegram) == 1 and "on hold" in telegram[0]
+    app.error = None; app.watch(now + 3000); app.watch(now + 3060)
+    assert len(telegram) == 2 and "back" in telegram[1]
+
+
+def test_settings_are_checked_saved_and_closed_to_other_sites(app, tmp_path):
+    c = TestClient(create_app(app, start=False)); ok = {"x-app": "action-trade"}
+    assert c.post("/api/settings", json=dict(mode="active")).status_code == 403
+    for bad in (dict(mode="all in"), dict(risk=-5), dict(rate="x"), dict(tests="yes"), [1]): assert c.post("/api/settings", json=bad, headers=ok).status_code == 422
+    assert c.post("/api/settings", json=dict(mode="active", risk=2500, other=1), headers=ok).json() == dict(mode="active", risk=2500, rate=85, tests=True)
+    assert sv.Service(tmp_path / "t.db", app.ex).settings["risk"] == 2500
+
+
+def test_page_downloads_trades_only_when_they_change(app):
+    app.at(app.start + 30 * 86400); c = TestClient(create_app(app, start=False)); full = c.get("/api/state").json()
+    assert full["trades"] and "trades" not in c.get("/api/state?rev=" + full["rev"]).json()
+    assert len(c.get("/api/history").json()["trades"]) > 400 and c.get("/api/prices").json()["prices"]["XAUTUSD"]["price"] == 3500

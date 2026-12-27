@@ -10,7 +10,8 @@ import threading
 
 import uvicorn
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import JSONResponse, Response
+from fastapi.middleware.gzip import GZipMiddleware
+from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 
 from .service import MARKETS, TIMEFRAMES, Service
@@ -26,6 +27,7 @@ def create_app(service, password=None, start=True):
         service.stop.set()
 
     app = FastAPI(title="Action Trade", lifespan=life, docs_url=None, redoc_url=None, openapi_url=None)
+    app.add_middleware(GZipMiddleware)
 
     @app.middleware("http")
     async def guard(request: Request, call_next):
@@ -34,14 +36,33 @@ def create_app(service, password=None, start=True):
             want = "Basic " + base64.b64encode(f"admin:{password}".encode()).decode()
             if not secrets.compare_digest(given.encode(), want.encode()):
                 return Response(status_code=401, headers={"WWW-Authenticate": 'Basic realm="Action Trade"'})
+        # A browser cannot add this header from another site, so other sites cannot change settings
+        if request.method != "GET" and request.headers.get("x-app") != "action-trade": return Response(status_code=403)
         response = await call_next(request)
         response.headers["Cache-Control"] = "no-cache"
         return response
 
     @app.get("/api/state")
-    def state():
-        if not service.view: return JSONResponse(dict(loading=True, error=service.error), 503)
-        return {**service.view, "error": service.error}
+    def state(rev: str = ""):
+        view = service.view
+        if not view: return JSONResponse(dict(loading=True, error=service.error), 503)
+        view = {**view, "settings": service.settings, "error": service.error}
+        if rev == view["rev"]: view.pop("trades")  # the page already has them
+        return view
+
+    @app.get("/api/prices")
+    def prices(): return service.prices()
+
+    @app.get("/api/history")
+    def history(): return FileResponse(WEB.parent / "history.json")
+
+    @app.post("/api/settings")
+    async def settings(request: Request):
+        try: return service.change_settings(await request.json())
+        except (ValueError, TypeError, AttributeError) as e: raise HTTPException(422, str(e))
+
+    @app.post("/api/test-alert")
+    def test_alert(): return dict(sent=service.send("Action Trade: test message. Alerts are working."))
 
     @app.get("/api/candles/{symbol}/{tf}")
     def candles(symbol: str, tf: str):

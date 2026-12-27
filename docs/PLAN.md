@@ -123,7 +123,7 @@ Details: `research/results/indicator_tests.csv`.
 | 2 | 308 | 8.6 | 46% | +103.0R | 16.3R |
 | 3 | 341 | 9.5 | 46% | +110.2R | 17.4R |
 
-This is more risk, not a better edge: profit per unit of worst dip falls from 7.1 to 6.3. It did not help before August 2024 (+9.1R against +13.2R), and it hurt COMEX silver. Keep 1 as the default and track 2 in paper trading, for gold only.
+This is more risk, not a better edge: profit per unit of worst dip falls from 7.1 to 6.3. From October 2020 to December 2023 it lost 11.7R while the single-trade rule made 1.5R, and it hurt COMEX silver. The app offers both for gold: **Focused** (1, the default) and **Active** (2).
 
 **One trade every day: tested and rejected.** "Forced daily" enters at 08:00 UTC in the 1d trend, with the stop beyond the last 24 hours and a 1:2 target.
 
@@ -136,6 +136,18 @@ This is more risk, not a better edge: profit per unit of worst dip falls from 7.
 | Gold forced daily, Delta May–Dec 2026 | 18.9 | 90% | 34% | -0.01R | -1.1R | 22.0R |
 
 The forced daily trade also lost 37.6R on gold from October 2020 to August 2024, with a 65.6R dip, and 28.6R on COMEX silver. The app gives a daily briefing instead, and the wider gold and silver version runs on paper only.
+
+**Four more price-action ideas (27 December 2026).** Written down before testing, with the same pass mark: better than the current rule on gold before August 2024 and on most of seven other markets.
+
+| Idea | Passed first stage | Gold, 3 years | Verdict |
+|---|---|---|---|
+| Current rule | | 215 trades, 46%, +72.3R | |
+| Skip if a daily swing blocks the target | No | 130 trades, 50%, +58.1R | Rejected |
+| Wait for a second close beyond the level | Yes | 156 trades, 50%, +70.4R | Rejected: worse on COMEX gold, COMEX silver and Delta gold |
+| Enter again after a stop-out | No | 225 trades, 47%, +82.8R | Rejected |
+| Pause after two losses | No | 180 trades, 44%, +49.3R | Rejected |
+
+Details: `research/ideas.py` and `research/results/idea_tests.csv`.
 
 Why this is not proof:
 
@@ -180,6 +192,18 @@ A rule goes live only if it passes all of these:
 3. Still positive when swing size and target are changed slightly.
 4. Survives a multiple-testing correction (Deflated Sharpe Ratio).
 5. Paper trading for at least 3 months or 30 signals, whichever is later, with fills close to the backtest.
+
+**Results for gold 1h + 4h, last three years** (`research/gates.py`, `research/entry_value.py`)
+
+| Gate | Result | Passed |
+|---|---|---|
+| 1. Double cost | +65.2R instead of +72.3R. The walk-forward half has not been run separately | Partly |
+| 2. Beats random entries | +0.34R a trade against +0.21R for random entries in the same trend with the same stop size. Better than 91% of random runs; 95% is the usual bar | No |
+| 3. Nearby settings | Swings of 2, 4 and 5 bars and targets of 1.5R, 2.5R and 3R all stay positive (+34.6R to +87.6R) | Yes |
+| 4. Many ideas tried | 83% confidence if 20 ideas are counted, 68% for 50; 95% is the usual bar | No |
+| 5. Paper trading | Starts when the app runs all the time | Not yet |
+
+So most of the profit comes from trading with the trend, and the breakout adds a smaller part that is likely but not proven. On Delta gold alone (46 trades) the breakout did not beat random entries in the trend. This is why the app stays on paper.
 
 At about 6 gold signals a month across 1h and 4h, gate 5 takes about 5 months. It checks that execution matches; it cannot prove an edge alone. Until then the app labels signals "paper".
 
@@ -236,9 +260,9 @@ Validation comes before the interface on purpose. If the lead rule fails, we lea
 A first version of phases 1, 3, 4 and 5 is built, as one page instead of five screens. See the README for how to run it.
 
 - **Same rule everywhere.** Backtests and the app share `action_trade/strategy.py`. After the move, all 503 trades of the 2026 backtest were unchanged.
-- **Live matches backtest.** Replaying Delta gold as if live, all 47 signals on 1h and 4h appeared when their candle closed, none earlier, with the same entry, stop and target. At 24 other random moments, 0 of 4,973 listed signals differed.
+- **Live matches backtest.** Replaying Delta gold as if live, all 71 signals on 1h and 4h (47 main, 24 second trades) appeared when their candle closed, none earlier, with the same entry, stop and target. At 24 other random moments, 0 of 4,973 listed signals differed.
 - **News dates.** 2027 uses the official Fed, BEA, CPI and jobs dates.
-- **Still to do.** Collect the live paper record on an always-on server; check COMEX holidays against CME by hand; send a real Telegram alert (tested only with a stand-in); web push; a settings screen.
+- **Still to do.** Collect the live paper record on an always-on server; check COMEX holidays against CME by hand; send a real Telegram alert (tested only with a stand-in); web push.
 
 ## 9. Open points
 

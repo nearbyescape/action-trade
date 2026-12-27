@@ -1,0 +1,6 @@
+case,trades,win,avg,total,random_avg,random_high,beats_random_pct,two_trades,two_win,two_avg,two_total,extra_trades,extra_win,extra_avg,extra_total
+"Gold, last 3 years (PAXG)",215,46,0.336,72.3,0.209,0.4,90.9,308,46,0.334,103.0,93,46,0.33,30.7
+"Gold, Oct 2020 to Dec 2023 (PAXG)",199,35,0.007,1.5,-0.051,0.145,72.3,301,34,-0.039,-11.7,102,30,-0.129,-13.2
+COMEX gold since 2024,139,49,0.43,59.8,0.305,0.555,83.4,221,45,0.318,70.3,82,39,0.128,10.5
+COMEX silver since 2024,169,37,0.048,8.1,0.025,0.253,59.3,245,34,-0.045,-10.9,76,28,-0.251,-19.0
+Delta gold 2026,46,46,0.363,16.7,0.421,0.841,36.7,68,47,0.405,27.6,22,50,0.494,10.9
